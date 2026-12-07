@@ -636,7 +636,8 @@
     if (!it) return;
     $('spinner').classList.remove('hidden');
     v.oncanplay = function () { $('spinner').classList.add('hidden'); };
-    v.onplaying = v.oncanplay;
+    v.onplaying = function () { pl.waitSince = 0; $('spinner').classList.add('hidden'); };
+    v.onwaiting = function () { if (!pl.waitSince) pl.waitSince = Date.now(); $('spinner').classList.remove('hidden'); };
     v.onerror = function () {
       if (pl.item !== it) return;
       if (src !== it.url) { toast('That quality would not play. Switching to Auto.'); pl.quality = 'auto'; barMeta(it); setSource(it.url); return; }
@@ -645,6 +646,35 @@
     pl.src = src; pl.quality = src === it.url ? 'auto' : pl.quality;
     v.src = src;
     var p = v.play(); if (p && p.catch) p.catch(function () {});
+    watchLive();
+  }
+
+  /* ---------- stay at the live edge (no rewinding) ----------
+     Starts about 3 s behind real time; if playback drifts more than 10 s behind (after buffering),
+     it jumps back to live. Pause/resume and returning to the app also go back to live. */
+  var LIVE_MARGIN = 3, MAX_BEHIND = 10;
+  function liveEnd(v) {
+    try { var r = v.seekable; if (r && r.length) { var e = r.end(r.length - 1); if (isFinite(e) && e > 0) return e; } } catch (er) {}
+    return 0;
+  }
+  function goLive(why) {
+    var v = $('video'), end = liveEnd(v);
+    if (end) { try { v.currentTime = Math.max(0, end - LIVE_MARGIN); } catch (e) {} }
+    else if (pl.src) { v.src = pl.src; }   // the player can't say where "live" is: reloading starts at live
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+    pl.waitSince = 0;
+    if (why) toast(why);
+  }
+  function watchLive() {
+    clearInterval(pl.liveT); pl.waitSince = 0;
+    var v = $('video'), first = true;
+    pl.liveT = setInterval(function () {
+      if (!pl.on || v.paused || document.hidden) return;
+      var end = liveEnd(v), behind = end ? end - v.currentTime : 0;
+      if (first && end && v.currentTime > 0) { first = false; if (behind > LIVE_MARGIN + 2) goLive(); return; }
+      if (end && behind > MAX_BEHIND) goLive('Caught up to live.');
+      else if (pl.waitSince && Date.now() - pl.waitSince > 8000) goLive('Reconnecting to live…');
+    }, 4000);
   }
 
   /* ---------- quality ---------- */
@@ -752,6 +782,7 @@
 
   function showBar() { $('bar').classList.add('show'); clearTimeout(pl.barT); pl.barT = setTimeout(function () { $('bar').classList.remove('show'); }, 6000); }
   function stopPlayer() {
+    clearInterval(pl.liveT);
     closeMenu(); closeChat();
     var v = $('video'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
     pl.on = false;
@@ -840,7 +871,7 @@
       if (menu.open && k !== KEY.PLAYPAUSE && k !== KEY.PLAY && k !== KEY.PAUSE) { e.preventDefault(); menuKey(k); return; }
       if (k === KEY.BACK || k === KEY.ESC || k === KEY.STOP) { e.preventDefault(); stopPlayer(); }
       else if (k === KEY.ENTER) openMenu();
-      else if (k === KEY.PLAYPAUSE || k === KEY.PLAY || k === KEY.PAUSE) { var v = $('video'); if (v.paused) v.play(); else v.pause(); showBar(); }
+      else if (k === KEY.PLAYPAUSE || k === KEY.PLAY || k === KEY.PAUSE) { var v = $('video'); if (v.paused) goLive('Back to live.'); else v.pause(); showBar(); }
       else if (k === KEY.RIGHT) setLayout(1);
       else if (k === KEY.LEFT) setLayout(-1);
       else if (k === KEY.UP || k === KEY.CH_UP) switchChannel(-1);
@@ -903,6 +934,6 @@
   // When you leave the app (Home button, another app), stop the preview and any video work.
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { stopPreview(); if (pl.on) { try { $('video').pause(); } catch (e) {} } }
-    else if (pl.on) { try { $('video').play(); } catch (e) {} }
+    else if (pl.on) goLive();
   });
 })();

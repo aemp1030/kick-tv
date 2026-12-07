@@ -47,6 +47,9 @@ The menu on the left shows only icons; move **Left** into it and it slides open 
   remembered for every stream), Screen layout, and Save/Remove channel. Left/Right also switch the screen layout:
   **Full screen** → **Video + chat side by side** → **Full screen with chat over the video** (your choice is remembered) ·
   Up/Down or CH+/CH− switch to the next live channel in the row you came from · Green saves the channel · Back returns.
+- **Always live:** streams start about 3 seconds behind real time. If buffering makes it fall more than ~10 seconds
+  behind, it jumps back to live ("Caught up to live"). Play/Pause pauses; pressing it again returns to live
+  (there's no rewinding).
 - **Account → Live previews** turns tile previews on or off. Turn them off if your TV feels slow.
 - Some of Kick's video servers don't share their quality list with apps; those streams play on Auto
   (the info bar and Settings say so).
