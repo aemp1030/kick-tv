@@ -35,17 +35,21 @@ Unofficial, personal-use app. You need: the TV, a Windows PC on the **same Wi-Fi
 The menu on the left shows only icons; move **Left** into it and it slides open with names:
 **Home, Following, Browse, Search, Account**. Move **Right** to go back to where you were.
 - **Arrows** move, **OK** selects, **Back** goes back (on Home, Back closes the app).
-- **Home:** a featured live stream at the top. Rest on it for a moment and a silent live preview plays.
+- **Home:** a featured live stream at the top. Rest on any live tile for a moment and a silent live preview
+  plays inside that tile only; it stops the moment you move.
   Below it, rows slide sideways: live channels you follow, featured, popular, top categories.
   Each row remembers where you were.
 - **Browse:** all categories; open one to see who's live in it.
 - **Search:** highlight the box, press OK, type a channel name, press OK again.
 - **Following:** your saved channels (live first) and a box to add one by name or kick.com link.
 - **Green** on any channel saves it to your channels. **Red** removes it.
-- **While watching:** OK shows/hides the info bar · Left/Right switch the screen layout:
+- **While watching:** **OK opens Settings**: Quality (Auto, 1080p60, 720p60, 480p, 360p, 160p; your choice is
+  remembered for every stream), Screen layout, and Save/Remove channel. Left/Right also switch the screen layout:
   **Full screen** → **Video + chat side by side** → **Full screen with chat over the video** (your choice is remembered) ·
   Up/Down or CH+/CH− switch to the next live channel in the row you came from · Green saves the channel · Back returns.
-- **Account → Live preview on Home** turns the featured preview on or off. Turn it off if your TV feels slow.
+- **Account → Live previews** turns tile previews on or off. Turn them off if your TV feels slow.
+- Some of Kick's video servers don't share their quality list with apps; those streams play on Auto
+  (the info bar and Settings say so).
 
 The app is built to be light on the TV: pictures are small, screen updates are grouped,
 animations are simple, and it stops all background work when you leave it.

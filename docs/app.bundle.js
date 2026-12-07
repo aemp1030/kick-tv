@@ -1,8 +1,8 @@
-/*KICKTV-BUNDLE 3.0.1*/
+/*KICKTV-BUNDLE 3.0.2*/
 (function () {
-  var st = document.createElement("style"); st.textContent = "/* Kick TV styles. Kept light for TV hardware: animations use only transform/opacity\n   (handled by the graphics chip), no blur, shadows on lists, or CSS filters. */\nhtml,body{margin:0;width:1920px;height:1080px;background:#0b0e0f;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}\n*{box-sizing:border-box}\n.hidden{display:none !important}\n\n/* ---- side menu: slim icons, opens with labels when focused ---- */\n#rail{position:absolute;left:0;top:0;bottom:0;width:112px;background:#0f1314;z-index:5;overflow:hidden;\n  transition:width .2s ease-out;padding:44px 0 0}\nbody.rail-open #rail{width:330px}\n#rail:after{content:\"\";position:absolute;top:0;right:0;bottom:0;width:2px;background:#1b2225}\n.brand{height:56px;margin:0 0 40px 34px;position:relative;line-height:0}\n.brand svg{display:block}\n.logo-k svg{width:44px;height:44px}\n.logo-word{position:absolute;left:0;top:2px;opacity:0;transition:opacity .2s}\n.logo-word svg{width:150px;height:50px}\nbody.rail-open .logo-k{opacity:0}\nbody.rail-open .logo-word{opacity:1}\n.nav{position:relative;display:flex;align-items:center;height:76px;margin:0 16px 10px;padding:0 0 0 22px;border-radius:14px;\n  color:#aeb7bb;font-size:30px;white-space:nowrap;border:4px solid transparent}\n.nav svg{width:38px;height:38px;flex:none}\n.nav span{margin-left:24px;opacity:0;transition:opacity .15s}\nbody.rail-open .nav span{opacity:1}\n.nav.sel{color:#53fc18}\n.nav.sel:before{content:\"\";position:absolute;left:-16px;top:18px;bottom:18px;width:5px;border-radius:3px;background:#53fc18}\n.nav.focused{background:#1d2528;color:#fff}\n.nav.sel.focused{color:#53fc18}\n\n/* ---- content ---- */\n#view{position:absolute;left:112px;top:0;right:0;bottom:0;overflow:hidden}\n#inner{position:relative;padding:40px 0 120px 64px;transition:transform .28s ease-out;will-change:transform}\n#inner.still{transition:none}\n#inner.fade{animation:fadein .2s ease-out}\n@keyframes fadein{from{opacity:0}to{opacity:1}}\nh1{font-size:48px;margin:6px 0 30px}\n.sub{font-size:24px;color:#8e989c;margin:-18px 0 26px}\n.section-title{font-size:30px;font-weight:700;color:#e9eef0;margin:0 0 12px}\n.block{padding-top:26px}\n.row-scroll{overflow:hidden;margin-left:-14px;width:1764px}\n.row-inner{position:relative;display:flex;gap:28px;padding:14px;width:max-content;transition:transform .28s ease-out;will-change:transform}\n.grid{display:flex;flex-wrap:wrap;gap:28px;padding:14px;margin-left:-14px;width:1730px}\n.empty{font-size:26px;color:#8e989c;padding:20px 0 40px}\n\n/* ---- focus ---- */\n.card,.cat,.btn,input,.hero{transition:transform .15s ease-out}\n.f.focused{border-color:#53fc18 !important}\n.card.focused,.cat.focused{transform:scale(1.06)}\n.btn.focused,input.focused{transform:scale(1.04)}\n\n/* ---- featured ---- */\n.hero{position:relative;width:1680px;height:500px;border-radius:22px;overflow:hidden;border:5px solid transparent;background:#151b1d}\n.hero-bg{position:absolute;inset:0;background:center/cover no-repeat;transition:opacity .4s}\n.hero.previewing{background:transparent}\n.hero.previewing .hero-bg{opacity:0}\n.hero .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,14,15,.95) 0,rgba(11,14,15,.6) 40%,rgba(11,14,15,0) 70%)}\n.hero-txt{position:absolute;left:56px;bottom:52px;width:900px}\n.tag{display:inline-block;background:#53fc18;color:#000;font-weight:900;font-size:20px;padding:6px 12px;border-radius:6px;margin-bottom:18px}\n.hn{display:flex;align-items:center;gap:18px;font-size:56px;font-weight:900;margin-bottom:12px}\n.hn .av{width:64px;height:64px}\n.ht{font-size:28px;color:#e6ecef;margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.hm{font-size:24px;color:#b9c2c6}\n.watch{display:inline-block;margin-top:22px;background:#53fc18;color:#000;font-weight:900;font-size:26px;padding:12px 28px;border-radius:10px}\n#preview{position:absolute;left:181px;top:71px;width:1670px;height:490px;border-radius:18px;overflow:hidden;opacity:0;transition:opacity .4s;background:#000}\n#preview.show{opacity:1}\n#preview video{width:100%;height:100%;object-fit:cover}\n#view{background:transparent;transition:opacity .2s}\nbody.rail-open #view,body.rail-open #preview.show{opacity:.35}\n#view:before{content:\"\";position:absolute;left:0;right:0;top:0;height:70px;z-index:3;background:linear-gradient(#0b0e0f 20%,rgba(11,14,15,0))}\n\n/* ---- stream card ---- */\n.card{width:392px;flex:none;border:4px solid transparent;border-radius:14px}\n.thumb{position:relative;width:384px;height:216px;border-radius:10px;background:#1a2124 center/cover no-repeat;overflow:hidden}\n.thumb.off:after{content:\"\";position:absolute;inset:0;background:rgba(11,14,15,.55)}\n.thumb.more{display:flex;align-items:center;justify-content:center;font-size:28px}\n.badge-live{position:absolute;top:10px;left:10px;background:#e91916;font-size:18px;font-weight:700;padding:3px 9px;border-radius:5px;z-index:1}\n.badge-vc{position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,.75);font-size:18px;padding:3px 9px;border-radius:5px}\n.badge-off{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.75);font-size:18px;padding:3px 9px;border-radius:5px;color:#c9d1d5;z-index:1}\n.meta{display:flex;gap:12px;padding:12px 6px 6px}\n.av{width:46px;height:46px;border-radius:50%;background:#2a3337 center/cover no-repeat;flex:none}\n.av.big{width:84px;height:84px}\n.txt{min-width:0;flex:1}\n.t1{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.t2{font-size:20px;color:#b9c2c6;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.t3{font-size:18px;color:#53fc18;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n\n/* ---- category card ---- */\n.cat{width:212px;flex:none;border:4px solid transparent;border-radius:14px}\n.art{width:204px;height:272px;border-radius:10px;background:#1a2124 center/cover no-repeat;display:flex;align-items:flex-end;padding:10px;font-size:22px;font-weight:700}\n.art.more{align-items:center;justify-content:center;font-size:28px}\n.cat .t1{padding:8px 4px 0}\n.cat .t2{padding:0 4px}\n\n/* ---- loading placeholders (opacity pulse only: cheap for the TV) ---- */\n.sk{flex:none;border-radius:12px}\n.sk div{width:100%;height:100%;border-radius:12px;background:#1a2124;animation:pulse 1.2s ease-in-out infinite alternate}\n.sk-card{width:392px;height:300px}\n.sk-cat{width:212px;height:330px}\n.hero.sk{border:0}\n@keyframes pulse{from{opacity:.45}to{opacity:1}}\n\n/* ---- buttons and inputs ---- */\n.btn,input{font-size:28px;padding:16px 28px;border-radius:12px;border:4px solid transparent;background:#1a2124;color:#fff;font-family:inherit;outline:none}\n.btn{display:inline-block;white-space:nowrap}\n.btn.primary{background:#53fc18;color:#000;font-weight:700}\ninput{width:760px}\n.line{display:flex;gap:20px;align-items:center;margin-bottom:22px;padding:6px 0}\n.status{font-size:24px;color:#8e989c}\n.help{font-size:24px;line-height:40px;color:#c9d1d5;margin-top:30px}\n.help b{color:#53fc18}\n\n/* ---- player ---- */\n#player{position:fixed;inset:0;background:#000}\n#video{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000}\n#player.mode-side #video{width:1440px;height:810px;top:135px}\n.spinner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:40px}\n#player.mode-side .spinner{left:720px}\n.bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:26px;padding:70px 60px 46px;\n  background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.92));opacity:0;transition:opacity .25s}\n.bar.show{opacity:1}\n#player.mode-side .bar,#player.mode-overlay .bar{right:480px}\n.bar-txt{flex:1;min-width:0}\n.bar-name{font-size:38px;font-weight:900}\n.bar-title{font-size:26px;color:#e6ecef;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.bar-meta{font-size:22px;color:#53fc18;margin-top:6px}\n.bar-keys{position:absolute;right:60px;top:22px;font-size:19px;color:#9aa3a8}\n.chat{position:absolute;right:0;top:0;bottom:0;width:480px;background:#111517;border-left:2px solid #1d2427;display:flex;flex-direction:column;\n  transform:translateX(480px);transition:transform .25s ease-out}\n#player.mode-side .chat,#player.mode-overlay .chat{transform:none}\n/* chat over the video: see-through panel, text with an outline so it stays readable */\n#player.mode-overlay .chat{background:rgba(0,0,0,.45);border-left:0}\n#player.mode-overlay .chat-head{border-bottom:0;color:#e6ecef}\n#player.mode-overlay .msg{text-shadow:0 0 3px #000,0 0 3px #000}\n.chat-head{font-size:26px;font-weight:700;padding:26px 24px;border-bottom:2px solid #1d2427}\n.chatlog{flex:1;overflow:hidden;padding:12px 24px;display:flex;flex-direction:column;justify-content:flex-end}\n.msg{font-size:22px;line-height:32px;margin:3px 0;word-wrap:break-word}\n.msg b{margin-right:6px}\n.msg.sys{color:#9aa3a8;font-style:italic}\n.msg img{height:30px;vertical-align:middle}\n\n.toast{position:fixed;left:50%;bottom:60px;transform:translate(-50%,30px);background:#1d2427;border:2px solid #53fc18;color:#fff;font-size:26px;\n  padding:16px 30px;border-radius:12px;max-width:1400px;z-index:10;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}\n.toast.show{opacity:1;transform:translate(-50%,0)}\n/* while watching, messages appear at the top so they don't cover the channel info */\n#player:not(.hidden) ~ .toast{top:40px;bottom:auto;transform:translate(-50%,-30px)}\n#player:not(.hidden) ~ .toast.show{transform:translate(-50%,0)}\n"; document.head.appendChild(st);
-  document.getElementById("root").innerHTML = "<div id=\"app\">\n  <div id=\"preview\"><video id=\"pvideo\" muted playsinline></video></div>\n  <main id=\"view\"><div id=\"inner\"></div></main>\n  <nav id=\"rail\">\n    <div class=\"brand\"><span class=\"logo-k\"><svg viewBox=\"0 0 26 26\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M1 0H9.76711V5.79452H12.589V2.82193H15.5616V0H24.1781V8.61645H21.3561V11.589H18.3836V14.411H21.3561V17.3836H24.1781V26H15.5616V23.1781H12.589V20.2055H9.76711V26H1V0Z\" fill=\"#53FC18\"/> </svg></span><span class=\"logo-word\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 72 24\" aria-label=\"Kick\"> <path fill=\"#53FC18\" fill-rule=\"evenodd\" d=\"M0 .028h7.7v5.32h2.561v-2.66h2.562V.028h7.7v7.996H17.96v2.66h-2.562v2.66h2.562v2.66h2.562V24h-7.699v-2.66h-2.562v-2.66H7.7V24H0V.028Zm51.364 0h7.7v5.32h2.561v-2.66h2.562V.028h7.7v7.996h-2.563v2.66h-2.562v2.66h2.563v2.66h2.561V24h-7.699v-2.66h-2.562v-2.66h-2.562V24h-7.699V.028Zm-28.251 0h7.699V24h-7.7V.028Zm12.837 0v2.66h-2.562v18.638h2.562v2.66h12.838V15.99h-7.7V7.994h7.7V0H35.95v.028Z\" clip-rule=\"evenodd\"/> </svg></span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"home\" data-key=\"nav:home\">\n      <svg data-ds-icon=\"HomeFilled\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill=\"currentColor\" d=\"m17.63 7-6.67-4.67c-.58-.4-1.34-.4-1.91 0L2.38 7c-.45.3-.71.82-.71 1.37v8.3c0 .91.75 1.66 1.66 1.66h3.34c.91 0 1.66-.75 1.66-1.66v-3.34h3.34v3.34c0 .91.75 1.66 1.66 1.66h3.34c.91 0 1.66-.75 1.66-1.66v-8.3c0-.55-.26-1.05-.7-1.37\"/></svg><span>Home</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"following\" data-key=\"nav:following\">\n      <svg data-ds-icon=\"HeartOutline\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill=\"currentColor\" d=\"M14.18 4.05a3.43 3.43 0 0 1 2.4 5.87L10 16.67 3.38 9.9a3.4 3.4 0 0 1 0-4.86 3.4 3.4 0 0 1 4.85 0L9.98 6.8l1.76-1.76a3.4 3.4 0 0 1 2.43-1zm0-1.67c-1.3 0-2.6.5-3.6 1.5l-.58.58-.58-.58a5.07 5.07 0 0 0-7.21 0c-2 1.99-2 5.21 0 7.2l6.6 6.75a1.66 1.66 0 0 0 2.38 0l6.6-6.75a5.1 5.1 0 0 0-3.6-8.7\"/></svg><span>Following</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"browse\" data-key=\"nav:browse\">\n      <svg data-ds-icon=\"BrowseFilled\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill=\"currentColor\" d=\"M16.67 5H15V3.33c0-.91-.75-1.66-1.67-1.66h-10c-.91 0-1.66.75-1.66 1.66v10c0 .92.75 1.67 1.66 1.67H5v1.67c0 .91.75 1.66 1.67 1.66h10c.91 0 1.66-.75 1.66-1.66v-10c0-.92-.75-1.67-1.66-1.67M5 6.67v6.66h-.83a.84.84 0 0 1-.84-.83V4.17c0-.46.38-.84.84-.84h8.33c.46 0 .83.38.83.84V5H6.67C5.75 5 5 5.75 5 6.67m9.34 5.74-3.96 1.98a.83.83 0 0 1-1.21-.74V9.68a.83.83 0 0 1 1.2-.74l3.97 1.99a.83.83 0 0 1 0 1.49z\"/></svg><span>Browse</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"search\" data-key=\"nav:search\">\n      <svg data-ds-icon=\"SearchOutline\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill=\"currentColor\" d=\"m18.1 16.9-4.5-4.48a6.66 6.66 0 1 0-1.18 1.17l4.49 4.5q.25.23.59.23t.6-.24a.83.83 0 0 0 0-1.17M3.32 8.34a5 5 0 1 1 10.01.01 5 5 0 0 1-10 0\"/></svg><span>Search</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"account\" data-key=\"nav:account\">\n      <svg data-ds-icon=\"PersonOutline\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill=\"currentColor\" d=\"M10 8.33a3.33 3.33 0 1 0 0-6.66 3.33 3.33 0 0 0 0 6.66m3.33 3.34c.92 0 1.67.75 1.67 1.66V15c0 .92-.75 1.67-1.67 1.67H6.67C5.75 16.67 5 15.92 5 15v-1.67c0-.91.75-1.66 1.67-1.66zm0-1.67H6.67a3.33 3.33 0 0 0-3.34 3.33V15c0 1.84 1.5 3.33 3.34 3.33h6.66A3.33 3.33 0 0 0 16.67 15v-1.67c0-1.84-1.5-3.33-3.34-3.33\"/></svg><span>Account</span></div>\n  </nav>\n</div>\n\n<div id=\"player\" class=\"hidden\">\n  <video id=\"video\" autoplay playsinline></video>\n  <div id=\"spinner\" class=\"spinner hidden\">Loading\u2026</div>\n  <div id=\"bar\" class=\"bar\">\n    <div id=\"barAv\" class=\"av big\"></div>\n    <div class=\"bar-txt\">\n      <div id=\"barName\" class=\"bar-name\"></div>\n      <div id=\"barTitle\" class=\"bar-title\"></div>\n      <div id=\"barMeta\" class=\"bar-meta\"></div>\n    </div>\n    <div class=\"bar-keys\">OK info &nbsp;\u00b7&nbsp; \u25c4 \u25ba screen layout &nbsp;\u00b7&nbsp; \u25b2\u25bc change channel &nbsp;\u00b7&nbsp; Green save &nbsp;\u00b7&nbsp; Back exit</div>\n  </div>\n  <aside id=\"chat\" class=\"chat\">\n    <div class=\"chat-head\">Stream chat</div>\n    <div id=\"chatlog\" class=\"chatlog\"></div>\n  </aside>\n</div>\n\n<div id=\"toast\" class=\"toast\"></div>\n";
-  window.KICKTV_BUNDLE_VERSION = "3.0.1";
+  var st = document.createElement("style"); st.textContent = "/* Kick TV styles. Kept light for TV hardware: animations use only transform/opacity\n   (handled by the graphics chip), no blur, shadows on lists, or CSS filters. */\nhtml,body{margin:0;width:1920px;height:1080px;background:#0b0e0f;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}\n*{box-sizing:border-box}\n.hidden{display:none !important}\n\n/* ---- side menu: slim icons, opens with labels when focused ---- */\n#rail{position:absolute;left:0;top:0;bottom:0;width:112px;background:#0f1314;z-index:5;overflow:hidden;\n  transition:width .2s ease-out;padding:44px 0 0}\nbody.rail-open #rail{width:330px}\n#rail:after{content:\"\";position:absolute;top:0;right:0;bottom:0;width:2px;background:#1b2225}\n.brand{height:56px;margin:0 0 40px 34px;position:relative;line-height:0}\n.brand svg{display:block}\n.logo-k svg{width:44px;height:44px}\n.logo-word{position:absolute;left:0;top:2px;opacity:0;transition:opacity .2s}\n.logo-word svg{width:150px;height:50px}\nbody.rail-open .logo-k{opacity:0}\nbody.rail-open .logo-word{opacity:1}\n.nav{position:relative;display:flex;align-items:center;height:76px;margin:0 16px 10px;padding:0 0 0 22px;border-radius:14px;\n  color:#aeb7bb;font-size:30px;white-space:nowrap;border:4px solid transparent}\n.nav svg{width:38px;height:38px;flex:none}\n.nav span{margin-left:24px;opacity:0;transition:opacity .15s}\nbody.rail-open .nav span{opacity:1}\n.nav.sel{color:#53fc18}\n.nav.sel:before{content:\"\";position:absolute;left:-16px;top:18px;bottom:18px;width:5px;border-radius:3px;background:#53fc18}\n.nav.focused{background:#1d2528;color:#fff}\n.nav.sel.focused{color:#53fc18}\n\n/* ---- content ---- */\n#view{position:absolute;left:112px;top:0;right:0;bottom:0;overflow:hidden}\n#inner{position:relative;padding:40px 0 120px 64px;transition:transform .28s ease-out;will-change:transform}\n#inner.still{transition:none}\n#inner.fade{animation:fadein .2s ease-out}\n@keyframes fadein{from{opacity:0}to{opacity:1}}\nh1{font-size:48px;margin:6px 0 30px}\n.sub{font-size:24px;color:#8e989c;margin:-18px 0 26px}\n.section-title{font-size:30px;font-weight:700;color:#e9eef0;margin:0 0 12px}\n.block{padding-top:26px}\n.row-scroll{overflow:hidden;margin-left:-14px;width:1764px}\n.row-inner{position:relative;display:flex;gap:28px;padding:14px;width:max-content;transition:transform .28s ease-out;will-change:transform}\n.grid{display:flex;flex-wrap:wrap;gap:28px;padding:14px;margin-left:-14px;width:1730px}\n.empty{font-size:26px;color:#8e989c;padding:20px 0 40px}\n\n/* ---- focus ---- */\n.card,.cat,.btn,input,.hero{transition:transform .15s ease-out}\n.f.focused{border-color:#53fc18 !important}\n.card.focused,.cat.focused{transform:scale(1.06)}\n.btn.focused,input.focused{transform:scale(1.04)}\n\n/* ---- featured ---- */\n.hero{position:relative;width:1680px;height:500px;border-radius:22px;overflow:hidden;border:5px solid transparent;background:#151b1d}\n.hero-bg{position:absolute;inset:0;background:center/cover no-repeat;transition:opacity .4s}\n.hero.previewing{background:transparent}\n.hero.previewing .hero-bg{opacity:0}\n.hero .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,14,15,.95) 0,rgba(11,14,15,.6) 40%,rgba(11,14,15,0) 70%)}\n.hero-txt{position:absolute;left:56px;bottom:52px;width:900px}\n.tag{display:inline-block;background:#53fc18;color:#000;font-weight:900;font-size:20px;padding:6px 12px;border-radius:6px;margin-bottom:18px}\n.hn{display:flex;align-items:center;gap:18px;font-size:56px;font-weight:900;margin-bottom:12px}\n.hn .av{width:64px;height:64px}\n.ht{font-size:28px;color:#e6ecef;margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.hm{font-size:24px;color:#b9c2c6}\n.watch{display:inline-block;margin-top:22px;background:#53fc18;color:#000;font-weight:900;font-size:26px;padding:12px 28px;border-radius:10px}\n#preview{position:absolute;left:0;top:0;width:10px;height:10px;overflow:hidden;opacity:0;transition:opacity .4s;background:#000}\n/* while a tile previews, its picture steps aside so the video (behind the page) shows through; badges stay on top */\n.thumb.previewing{background-image:none !important;background-color:transparent}\n#preview.show{opacity:1}\n#preview video{width:100%;height:100%;object-fit:cover}\n#view{background:transparent;transition:opacity .2s}\nbody.rail-open #view,body.rail-open #preview.show{opacity:.35}\n#view:before{content:\"\";position:absolute;left:0;right:0;top:0;height:70px;z-index:3;background:linear-gradient(#0b0e0f 20%,rgba(11,14,15,0))}\n\n/* ---- stream card ---- */\n.card{width:392px;flex:none;border:4px solid transparent;border-radius:14px}\n.thumb{position:relative;width:384px;height:216px;border-radius:10px;background:#1a2124 center/cover no-repeat;overflow:hidden}\n.thumb.off:after{content:\"\";position:absolute;inset:0;background:rgba(11,14,15,.55)}\n.thumb.more{display:flex;align-items:center;justify-content:center;font-size:28px}\n.badge-live{position:absolute;top:10px;left:10px;background:#e91916;font-size:18px;font-weight:700;padding:3px 9px;border-radius:5px;z-index:1}\n.badge-vc{position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,.75);font-size:18px;padding:3px 9px;border-radius:5px}\n.badge-off{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.75);font-size:18px;padding:3px 9px;border-radius:5px;color:#c9d1d5;z-index:1}\n.meta{display:flex;gap:12px;padding:12px 6px 6px}\n.av{width:46px;height:46px;border-radius:50%;background:#2a3337 center/cover no-repeat;flex:none}\n.av.big{width:84px;height:84px}\n.txt{min-width:0;flex:1}\n.t1{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.t2{font-size:20px;color:#b9c2c6;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.t3{font-size:18px;color:#53fc18;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n\n/* ---- category card ---- */\n.cat{width:212px;flex:none;border:4px solid transparent;border-radius:14px}\n.art{width:204px;height:272px;border-radius:10px;background:#1a2124 center/cover no-repeat;display:flex;align-items:flex-end;padding:10px;font-size:22px;font-weight:700}\n.art.more{align-items:center;justify-content:center;font-size:28px}\n.cat .t1{padding:8px 4px 0}\n.cat .t2{padding:0 4px}\n\n/* ---- loading placeholders (opacity pulse only: cheap for the TV) ---- */\n.sk{flex:none;border-radius:12px}\n.sk div{width:100%;height:100%;border-radius:12px;background:#1a2124;animation:pulse 1.2s ease-in-out infinite alternate}\n.sk-card{width:392px;height:300px}\n.sk-cat{width:212px;height:330px}\n.hero.sk{border:0}\n@keyframes pulse{from{opacity:.45}to{opacity:1}}\n\n/* ---- buttons and inputs ---- */\n.btn,input{font-size:28px;padding:16px 28px;border-radius:12px;border:4px solid transparent;background:#1a2124;color:#fff;font-family:inherit;outline:none}\n.btn{display:inline-block;white-space:nowrap}\n.btn.primary{background:#53fc18;color:#000;font-weight:700}\ninput{width:760px}\n.line{display:flex;gap:20px;align-items:center;margin-bottom:22px;padding:6px 0}\n.status{font-size:24px;color:#8e989c}\n.help{font-size:24px;line-height:40px;color:#c9d1d5;margin-top:30px}\n.help b{color:#53fc18}\n\n/* ---- player ---- */\n#player{position:fixed;inset:0;background:#000}\n#video{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000}\n#player.mode-side #video{width:1440px;height:810px;top:135px}\n.spinner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:40px}\n#player.mode-side .spinner{left:720px}\n.bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:26px;padding:70px 60px 46px;\n  background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.92));opacity:0;transition:opacity .25s}\n.bar.show{opacity:1}\n#player.mode-side .bar,#player.mode-overlay .bar{right:480px}\n.bar-txt{flex:1;min-width:0}\n.bar-name{font-size:38px;font-weight:900}\n.bar-title{font-size:26px;color:#e6ecef;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.bar-meta{font-size:22px;color:#53fc18;margin-top:6px}\n.bar-keys{position:absolute;right:60px;top:22px;font-size:19px;color:#9aa3a8}\n.chat{position:absolute;right:0;top:0;bottom:0;width:480px;background:#111517;border-left:2px solid #1d2427;display:flex;flex-direction:column;\n  transform:translateX(480px);transition:transform .25s ease-out}\n#player.mode-side .chat,#player.mode-overlay .chat{transform:none}\n/* chat over the video: see-through panel, text with an outline so it stays readable */\n#player.mode-overlay .chat{background:rgba(0,0,0,.45);border-left:0}\n#player.mode-overlay .chat-head{border-bottom:0;color:#e6ecef}\n#player.mode-overlay .msg{text-shadow:0 0 3px #000,0 0 3px #000}\n.chat-head{font-size:26px;font-weight:700;padding:26px 24px;border-bottom:2px solid #1d2427}\n.chatlog{flex:1;overflow:hidden;padding:12px 24px;display:flex;flex-direction:column;justify-content:flex-end}\n.msg{font-size:22px;line-height:32px;margin:3px 0;word-wrap:break-word}\n.msg b{margin-right:6px}\n.msg.sys{color:#9aa3a8;font-style:italic}\n.msg img{height:30px;vertical-align:middle}\n\n.toast{position:fixed;left:50%;bottom:60px;transform:translate(-50%,30px);background:#1d2427;border:2px solid #53fc18;color:#fff;font-size:26px;\n  padding:16px 30px;border-radius:12px;max-width:1400px;z-index:10;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}\n.toast.show{opacity:1;transform:translate(-50%,0)}\n/* while watching, messages appear at the top so they don't cover the channel info */\n#player:not(.hidden) ~ .toast{top:40px;bottom:auto;transform:translate(-50%,-30px)}\n#player:not(.hidden) ~ .toast.show{transform:translate(-50%,0)}\n\n/* player settings menu */\n.pmenu{position:absolute;left:60px;bottom:230px;width:620px;background:rgba(17,21,23,.96);border:2px solid #263034;border-radius:18px;padding:14px 0;\n  opacity:0;transform:translateY(20px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:4}\n.pmenu.show{opacity:1;transform:none}\n.pm-title{font-size:24px;color:#9aa3a8;padding:8px 28px 14px}\n.pm-row{display:flex;align-items:center;font-size:30px;padding:16px 28px;margin:0 10px;border-radius:12px;border:3px solid transparent}\n.pm-row.sel{background:#1f282b;border-color:#53fc18}\n.pm-check{width:40px;color:#53fc18;font-weight:700}\n.pm-label{flex:1}\n.pm-value{color:#9aa3a8;font-size:26px}\n"; document.head.appendChild(st);
+  document.getElementById("root").innerHTML = "<div id=\"app\">\n  <div id=\"preview\"><video id=\"pvideo\" muted playsinline></video></div>\n  <main id=\"view\"><div id=\"inner\"></div></main>\n  <nav id=\"rail\">\n    <div class=\"brand\"><span class=\"logo-k\"><svg viewBox=\"0 0 26 26\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M1 0H9.76711V5.79452H12.589V2.82193H15.5616V0H24.1781V8.61645H21.3561V11.589H18.3836V14.411H21.3561V17.3836H24.1781V26H15.5616V23.1781H12.589V20.2055H9.76711V26H1V0Z\" fill=\"#53FC18\"/> </svg></span><span class=\"logo-word\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 72 24\" aria-label=\"Kick\"> <path fill=\"#53FC18\" fill-rule=\"evenodd\" d=\"M0 .028h7.7v5.32h2.561v-2.66h2.562V.028h7.7v7.996H17.96v2.66h-2.562v2.66h2.562v2.66h2.562V24h-7.699v-2.66h-2.562v-2.66H7.7V24H0V.028Zm51.364 0h7.7v5.32h2.561v-2.66h2.562V.028h7.7v7.996h-2.563v2.66h-2.562v2.66h2.563v2.66h2.561V24h-7.699v-2.66h-2.562v-2.66h-2.562V24h-7.699V.028Zm-28.251 0h7.699V24h-7.7V.028Zm12.837 0v2.66h-2.562v18.638h2.562v2.66h12.838V15.99h-7.7V7.994h7.7V0H35.95v.028Z\" clip-rule=\"evenodd\"/> </svg></span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"home\" data-key=\"nav:home\">\n      <svg data-ds-icon=\"HomeFilled\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill=\"currentColor\" d=\"m17.63 7-6.67-4.67c-.58-.4-1.34-.4-1.91 0L2.38 7c-.45.3-.71.82-.71 1.37v8.3c0 .91.75 1.66 1.66 1.66h3.34c.91 0 1.66-.75 1.66-1.66v-3.34h3.34v3.34c0 .91.75 1.66 1.66 1.66h3.34c.91 0 1.66-.75 1.66-1.66v-8.3c0-.55-.26-1.05-.7-1.37\"/></svg><span>Home</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"following\" data-key=\"nav:following\">\n      <svg data-ds-icon=\"HeartOutline\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill=\"currentColor\" d=\"M14.18 4.05a3.43 3.43 0 0 1 2.4 5.87L10 16.67 3.38 9.9a3.4 3.4 0 0 1 0-4.86 3.4 3.4 0 0 1 4.85 0L9.98 6.8l1.76-1.76a3.4 3.4 0 0 1 2.43-1zm0-1.67c-1.3 0-2.6.5-3.6 1.5l-.58.58-.58-.58a5.07 5.07 0 0 0-7.21 0c-2 1.99-2 5.21 0 7.2l6.6 6.75a1.66 1.66 0 0 0 2.38 0l6.6-6.75a5.1 5.1 0 0 0-3.6-8.7\"/></svg><span>Following</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"browse\" data-key=\"nav:browse\">\n      <svg data-ds-icon=\"BrowseFilled\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill=\"currentColor\" d=\"M16.67 5H15V3.33c0-.91-.75-1.66-1.67-1.66h-10c-.91 0-1.66.75-1.66 1.66v10c0 .92.75 1.67 1.66 1.67H5v1.67c0 .91.75 1.66 1.67 1.66h10c.91 0 1.66-.75 1.66-1.66v-10c0-.92-.75-1.67-1.66-1.67M5 6.67v6.66h-.83a.84.84 0 0 1-.84-.83V4.17c0-.46.38-.84.84-.84h8.33c.46 0 .83.38.83.84V5H6.67C5.75 5 5 5.75 5 6.67m9.34 5.74-3.96 1.98a.83.83 0 0 1-1.21-.74V9.68a.83.83 0 0 1 1.2-.74l3.97 1.99a.83.83 0 0 1 0 1.49z\"/></svg><span>Browse</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"search\" data-key=\"nav:search\">\n      <svg data-ds-icon=\"SearchOutline\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill=\"currentColor\" d=\"m18.1 16.9-4.5-4.48a6.66 6.66 0 1 0-1.18 1.17l4.49 4.5q.25.23.59.23t.6-.24a.83.83 0 0 0 0-1.17M3.32 8.34a5 5 0 1 1 10.01.01 5 5 0 0 1-10 0\"/></svg><span>Search</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"account\" data-key=\"nav:account\">\n      <svg data-ds-icon=\"PersonOutline\" viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\" fill=\"none\"><path fill=\"currentColor\" d=\"M10 8.33a3.33 3.33 0 1 0 0-6.66 3.33 3.33 0 0 0 0 6.66m3.33 3.34c.92 0 1.67.75 1.67 1.66V15c0 .92-.75 1.67-1.67 1.67H6.67C5.75 16.67 5 15.92 5 15v-1.67c0-.91.75-1.66 1.67-1.66zm0-1.67H6.67a3.33 3.33 0 0 0-3.34 3.33V15c0 1.84 1.5 3.33 3.34 3.33h6.66A3.33 3.33 0 0 0 16.67 15v-1.67c0-1.84-1.5-3.33-3.34-3.33\"/></svg><span>Account</span></div>\n  </nav>\n</div>\n\n<div id=\"player\" class=\"hidden\">\n  <video id=\"video\" autoplay playsinline></video>\n  <div id=\"spinner\" class=\"spinner hidden\">Loading\u2026</div>\n  <div id=\"bar\" class=\"bar\">\n    <div id=\"barAv\" class=\"av big\"></div>\n    <div class=\"bar-txt\">\n      <div id=\"barName\" class=\"bar-name\"></div>\n      <div id=\"barTitle\" class=\"bar-title\"></div>\n      <div id=\"barMeta\" class=\"bar-meta\"></div>\n    </div>\n    <div class=\"bar-keys\">OK settings &nbsp;\u00b7&nbsp; \u25c4 \u25ba layout &nbsp;\u00b7&nbsp; \u25b2\u25bc change channel &nbsp;\u00b7&nbsp; Green save &nbsp;\u00b7&nbsp; Back exit</div>\n  </div>\n  <div id=\"pmenu\" class=\"pmenu\"></div>\n  <aside id=\"chat\" class=\"chat\">\n    <div class=\"chat-head\">Stream chat</div>\n    <div id=\"chatlog\" class=\"chatlog\"></div>\n  </aside>\n</div>\n\n<div id=\"toast\" class=\"toast\"></div>\n";
+  window.KICKTV_BUNDLE_VERSION = "3.0.2";
 })();
 /* Kick TV — unofficial personal-use Kick app for Samsung Tizen TVs.
    Slim side menu that opens on focus, sliding rows, live preview on the featured stream,
@@ -302,13 +302,13 @@
     return '<h1>Account</h1><div class="sub">Sign in with Kick\'s own page. This app never sees your password.</div>' +
       '<div class="line"><div class="btn f primary" data-act="signin" data-key="signin">Sign in on kick.com</div>' +
       '<div class="btn f" data-act="import" data-key="import">Import my follows</div><div class="status" id="acct">' + esc(acctText) + '</div></div>' +
-      '<div class="line"><div class="btn f" data-act="preview" data-key="preview">Live preview on Home: ' + (previewOn() ? 'On' : 'Off') + '</div>' +
+      '<div class="line"><div class="btn f" data-act="preview" data-key="preview">Live previews: ' + (previewOn() ? 'On' : 'Off') + '</div>' +
       '<div class="btn f" data-act="web" data-key="web">Open kick.com</div></div>' +
       '<div class="line"><div class="btn f" data-act="update" data-key="update">Check for updates</div>' +
       '<div class="status" id="upd">' + esc(updText()) + '</div></div>' +
       '<div class="help"><b>After signing in:</b> press Home, then open Kick TV again. Your follows are added automatically.<br>' +
       '<b>Remote:</b> arrows move · OK select · Back return · Green saves a channel · Red removes one<br>' +
-      '<b>While watching:</b> OK shows info · Left/Right change the screen layout (full screen, side-by-side chat, chat over video) · Up/Down or CH+/CH− change channel</div>';
+      '<b>While watching:</b> OK opens settings (quality, layout) · Left/Right change the screen layout (full screen, side-by-side chat, chat over video) · Up/Down or CH+/CH− change channel</div>';
   }
 
   /* ---------- updates (handled by the loader installed on the TV) ---------- */
@@ -342,6 +342,7 @@
     var inRail = focused && $('rail').contains(focused);
     var inner = $('inner');
     if (lazyIO) lazyIO.disconnect();
+    stopPreview();
     inner.innerHTML = renderers[view]();
     hydrate(inner);
     setTy(viewTy, true);
@@ -418,7 +419,7 @@
     if (inRail) { stopPreview(); return; }
     lastContent = el;
     slideRow(el); glide(el);
-    if (el.classList.contains('hero')) schedulePreview(); else stopPreview();
+    schedulePreview(el);
   }
   function contentFocusables() {
     return Array.prototype.filter.call($('inner').querySelectorAll('.f'), function (el) { return el.offsetParent !== null; });
@@ -469,27 +470,58 @@
     else if (dir === 'left') setFocus(railItem(view));
   }
 
-  /* ---------- featured live preview (muted, starts after resting on it) ---------- */
-  function schedulePreview() {
-    clearTimeout(pv.timer);
-    if (pv.on) return;
+  /* ---------- live preview of the tile you're resting on ----------
+     Only one preview ever runs, using a single video player. It starts after you rest on a live
+     tile for a moment, uses a low quality, and stops the instant you move. */
+  function previewTarget(el) {
+    if (!el) return null;
+    if (el.classList.contains('hero')) { var h = lists.hero && lists.hero[0]; return h && h.url ? { el: el, box: el, inset: 5, item: h, radius: 18, maxH: 480 } : null; }
+    if (el.classList.contains('card') && el.getAttribute('data-act') === 'play') {
+      var it = (lists[el.getAttribute('data-list')] || [])[+el.getAttribute('data-i')], th = el.querySelector('.thumb');
+      if (it && it.live && it.url && th) return { el: el, box: th, inset: 0, item: it, radius: 10, maxH: 360 };
+    }
+    return null;
+  }
+  // Pick a light quality for previews; if the quality list can't be read, use Auto.
+  function lightSource(url, maxH, cb) {
+    var x = new XMLHttpRequest(), done = false, fin = function (u) { if (!done) { done = true; cb(u); } };
+    x.open('GET', url, true); x.timeout = 4000;
+    x.onload = function () {
+      var list = x.status === 200 ? parseMaster(x.responseText, url) : [];
+      for (var i = 0; i < list.length; i++) if (list[i].h <= maxH) return fin(list[i].url);
+      fin(url);
+    };
+    x.onerror = x.ontimeout = function () { fin(url); };
+    x.send();
+  }
+  function schedulePreview(el) {
+    stopPreview();
+    var t = previewTarget(el);
+    if (!t || !previewOn()) return;
     pv.timer = setTimeout(function () {
-      var hero = lists.hero && lists.hero[0], box = $('preview');
-      if (!previewOn() || document.hidden || !hero || !hero.url || pl.on || !focused || !focused.classList.contains('hero')) return;
-      var v = $('pvideo');
-      v.muted = true;
-      v.onplaying = function () { if (pv.on) { box.classList.add('show'); var h = document.querySelector('.hero'); if (h) h.classList.add('previewing'); } };
-      v.onerror = function () { stopPreview(); };
-      v.src = hero.url; pv.on = true;
-      var p = v.play(); if (p && p.catch) p.catch(function () {});
-    }, 1400);
+      if (focused !== el || pl.on || document.hidden || !document.body.contains(el)) return;
+      pv.on = true; pv.target = t;
+      lightSource(t.item.url, t.maxH, function (src) {
+        if (!pv.on || pv.target !== t || focused !== el) return;
+        var box = $('preview'), v = $('pvideo'), r = t.box.getBoundingClientRect(), b = t.inset;
+        box.style.left = (r.left + b) + 'px'; box.style.top = (r.top + b) + 'px';
+        box.style.width = (r.width - 2 * b) + 'px'; box.style.height = (r.height - 2 * b) + 'px';
+        box.style.borderRadius = t.radius + 'px';
+        v.muted = true;
+        v.onplaying = function () { if (pv.on && pv.target === t) { box.classList.add('show'); t.box.classList.add('previewing'); } };
+        v.onerror = function () { if (pv.target === t) stopPreview(); };
+        v.src = src;
+        var p = v.play(); if (p && p.catch) p.catch(function () {});
+      });
+    }, 1100);
   }
   function stopPreview() {
     clearTimeout(pv.timer);
+    if (pv.target && pv.target.box) pv.target.box.classList.remove('previewing');
+    pv.target = null;
     if (!pv.on) return;
     pv.on = false;
     $('preview').classList.remove('show');
-    var h = document.querySelector('.hero'); if (h) h.classList.remove('previewing');
     var v = $('pvideo'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
   }
 
@@ -508,7 +540,7 @@
     else if (a === 'import') importFollows(false);
     else if (a === 'web') openWeb('');
     else if (a === 'update') checkUpdates();
-    else if (a === 'preview') { try { localStorage.setItem('kicktv.preview', previewOn() ? '0' : '1'); } catch (e) {} toast('Live preview ' + (previewOn() ? 'on' : 'off') + '.'); paintNow(); }
+    else if (a === 'preview') { try { localStorage.setItem('kicktv.preview', previewOn() ? '0' : '1'); } catch (e) {} toast('Live previews ' + (previewOn() ? 'on' : 'off') + '.'); paintNow(); }
   }
 
   function toggleSave(slug, name) {
@@ -586,7 +618,7 @@
     });
   }
   function barMeta(it) {
-    $('barMeta').textContent = [it.viewers ? fmt(it.viewers) + ' viewers' : '', it.category, favs.indexOf(it.slug) !== -1 ? '★ In your channels' : 'Green: save channel'].filter(Boolean).join('  ·  ');
+    $('barMeta').textContent = [it.viewers ? fmt(it.viewers) + ' viewers' : '', it.category, 'Quality: ' + qualityLabel(), favs.indexOf(it.slug) !== -1 ? '★ In your channels' : ''].filter(Boolean).join('  ·  ');
   }
   function start(it) {
     stopPreview();
@@ -596,18 +628,137 @@
     $('barName').textContent = it.name;
     $('barTitle').textContent = it.title || '';
     barMeta(it);
-    var v = $('video');
-    v.oncanplay = function () { $('spinner').classList.add('hidden'); };
-    v.onplaying = v.oncanplay;
-    v.onerror = function () { var s = it.slug; stopPlayer(); toast('This TV could not play the stream. Opening kick.com…'); setTimeout(function () { openWeb(s); }, 1500); };
-    v.src = it.url;
-    var p = v.play(); if (p && p.catch) p.catch(function () {});
+    closeMenu(); pl.variants = null;
+    var want = qualityPref(); pl.quality = want;
+    if (want === 'auto') { setSource(it.url); loadVariants(it); }
+    else loadVariants(it, function (list) { var vv = pickVariant(list, want); setSource(vv ? vv.url : it.url); barMeta(it); });
     showBar();
     applyLayout(); if (pl.layout !== 'full') openChat(it);
   }
+  // Point the TV's video player at a stream address. The full playlist (Auto) lets the TV adapt;
+  // a single quality's playlist pins that quality. A fixed quality that fails falls back to Auto once.
+  function setSource(src) {
+    var it = pl.item, v = $('video');
+    if (!it) return;
+    $('spinner').classList.remove('hidden');
+    v.oncanplay = function () { $('spinner').classList.add('hidden'); };
+    v.onplaying = v.oncanplay;
+    v.onerror = function () {
+      if (pl.item !== it) return;
+      if (src !== it.url) { toast('That quality would not play. Switching to Auto.'); pl.quality = 'auto'; barMeta(it); setSource(it.url); return; }
+      var s = it.slug; stopPlayer(); toast('This TV could not play the stream. Opening kick.com…'); setTimeout(function () { openWeb(s); }, 1500);
+    };
+    pl.src = src; pl.quality = src === it.url ? 'auto' : pl.quality;
+    v.src = src;
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
+
+  /* ---------- quality ---------- */
+  function qualityPref() { try { return localStorage.getItem('kicktv.quality') || 'auto'; } catch (e) { return 'auto'; } }
+  // Read the stream's quality list (an HLS master playlist) into [{name, h, url, source}], best first.
+  function parseMaster(txt, base) {
+    var lines = String(txt || '').split(/\r?\n/), names = {}, out = [], i, j;
+    for (i = 0; i < lines.length; i++) {
+      var m = /^#EXT-X-MEDIA:.*TYPE=VIDEO/.test(lines[i]) && /GROUP-ID="([^"]+)"/.exec(lines[i]), n = /NAME="([^"]+)"/.exec(lines[i]);
+      if (m && n) names[m[1]] = n[1];
+    }
+    for (i = 0; i < lines.length; i++) {
+      var l = lines[i]; if (l.indexOf('#EXT-X-STREAM-INF:') !== 0) continue;
+      var res = /RESOLUTION=(\d+)x(\d+)/.exec(l), fps = /FRAME-RATE=([\d.]+)/.exec(l), grp = /VIDEO="([^"]+)"/.exec(l);
+      var url = '';
+      for (j = i + 1; j < lines.length; j++) { if (lines[j] && lines[j].charAt(0) !== '#') { url = lines[j].trim(); break; } }
+      if (!url) continue;
+      if (!/^https?:/.test(url)) url = base.replace(/[^\/]*(\?.*)?$/, '') + url;
+      var h = res ? +res[2] : 0, f = fps ? Math.round(+fps[1]) : 30;
+      out.push({ name: (grp && names[grp[1]]) || (h + 'p' + (f > 30 ? f : '')), h: h, url: url, source: !!(grp && grp[1] === 'chunked') });
+    }
+    out.sort(function (a, b) { return b.h - a.h; });
+    return out;
+  }
+  // Some of Kick's video servers leave out the header that lets an app read the quality list,
+  // so a failed read is retried once; if it still fails, the stream simply plays on Auto.
+  function loadVariants(it, cb, retried) {
+    var x = new XMLHttpRequest(), done = false, fin = function (list) {
+      if (!list.length && !retried && pl.item === it) { done = true; return setTimeout(function () { loadVariants(it, cb, true); }, 700); }
+      if (done) return; done = true;
+      if (pl.item === it) { pl.variants = list; if (menu.open) renderMenu(); }
+      if (cb && pl.item === it) cb(list);
+    };
+    x.open('GET', it.url, true); x.timeout = 8000;
+    x.onload = function () { fin(x.status === 200 ? parseMaster(x.responseText, it.url) : []); };
+    x.onerror = x.ontimeout = function () { fin([]); };
+    x.send();
+  }
+  // Your choice, or the closest quality below it (e.g. 720p60 asked, 720p30 or 480p offered).
+  function pickVariant(list, pref) {
+    if (!list || !list.length || pref === 'auto') return null;
+    for (var i = 0; i < list.length; i++) if (list[i].name === pref) return list[i];
+    var ph = parseInt(pref, 10) || 0;
+    for (i = 0; i < list.length; i++) if (list[i].h <= ph) return list[i];
+    return list[list.length - 1];
+  }
+  function qualityLabel() {
+    if (pl.quality === 'auto' || !pl.variants) return 'Auto';
+    for (var i = 0; i < pl.variants.length; i++) if (pl.variants[i].url === pl.src) return pl.variants[i].name + (pl.variants[i].source ? ' (Source)' : '');
+    return 'Auto';
+  }
+  function setQuality(pref) {
+    try { localStorage.setItem('kicktv.quality', pref); } catch (e) {}
+    pl.quality = pref;
+    var vv = pickVariant(pl.variants, pref);
+    setSource(vv ? vv.url : pl.item.url);
+    toast('Quality: ' + qualityLabel());
+    barMeta(pl.item);
+  }
+
+  /* ---------- player settings menu (OK while watching) ---------- */
+  var LAYOUT_SHORT = { full: 'Full screen', side: 'Side-by-side chat', overlay: 'Chat over video' };
+  var menu = { open: false, level: 'main', idx: 0 };
+  function menuItems() {
+    var it = pl.item || {};
+    if (menu.level === 'quality') {
+      if (!pl.variants) return [{ label: 'Loading qualities…' }];
+      if (!pl.variants.length) return [
+        { label: 'Qualities aren\'t available for this stream. Playing on Auto.' },
+        { label: 'Try again', go: function () { pl.variants = null; loadVariants(pl.item); } }];
+      var pref = qualityPref();
+      return [{ label: 'Auto (adjusts to your internet)', check: pref === 'auto', go: function () { setQuality('auto'); closeMenu(); } }]
+        .concat(pl.variants.map(function (v) {
+          return { label: v.name + (v.source ? ' (Source)' : ''), check: pref !== 'auto' && pl.src === v.url, go: function () { setQuality(v.name); closeMenu(); } };
+        }));
+    }
+    if (menu.level === 'layout') {
+      return LAYOUTS.map(function (l) { return { label: LAYOUT_SHORT[l], check: pl.layout === l, go: function () { setLayout(LAYOUTS.indexOf(l) - LAYOUTS.indexOf(pl.layout)); closeMenu(); } }; });
+    }
+    return [
+      { label: 'Quality', value: qualityLabel(), go: function () { menu.level = 'quality'; menu.idx = 0; if (!pl.variants && pl.item) loadVariants(pl.item); } },
+      { label: 'Screen layout', value: LAYOUT_SHORT[pl.layout], go: function () { menu.level = 'layout'; menu.idx = LAYOUTS.indexOf(pl.layout); } },
+      { label: favs.indexOf(it.slug) !== -1 ? 'Remove from your channels' : 'Save to your channels', go: function () { toggleSave(it.slug, it.name); barMeta(it); closeMenu(); } }
+    ];
+  }
+  function renderMenu() {
+    var items = menuItems(); menu.idx = Math.max(0, Math.min(menu.idx, items.length - 1));
+    var title = menu.level === 'quality' ? 'Quality' : menu.level === 'layout' ? 'Screen layout' : 'Settings';
+    $('pmenu').innerHTML = '<div class="pm-title">' + (menu.level !== 'main' ? '‹ ' : '') + title + '</div>' + items.map(function (m, i) {
+      return '<div class="pm-row' + (i === menu.idx ? ' sel' : '') + '"><span class="pm-check">' + (m.check ? '✓' : '') + '</span><span class="pm-label">' + esc(m.label) + '</span>' +
+        (m.value ? '<span class="pm-value">' + esc(m.value) + ' ›</span>' : '') + '</div>';
+    }).join('');
+  }
+  function openMenu() { menu = { open: true, level: 'main', idx: 0 }; $('pmenu').classList.add('show'); $('bar').classList.add('show'); clearTimeout(pl.barT); renderMenu(); }
+  function closeMenu() { if (!menu.open) return; menu.open = false; $('pmenu').classList.remove('show'); showBar(); }
+  function menuKey(k) {
+    var items = menuItems();
+    if (k === KEY.UP) menu.idx = (menu.idx - 1 + items.length) % items.length;
+    else if (k === KEY.DOWN) menu.idx = (menu.idx + 1) % items.length;
+    else if (k === KEY.ENTER || k === KEY.RIGHT) { var m = items[menu.idx]; if (m && m.go) m.go(); }
+    else if (k === KEY.BACK || k === KEY.ESC || k === KEY.LEFT) { if (menu.level !== 'main') { menu.level = 'main'; menu.idx = 0; } else { closeMenu(); return; } }
+    else return;
+    if (menu.open) renderMenu();
+  }
+
   function showBar() { $('bar').classList.add('show'); clearTimeout(pl.barT); pl.barT = setTimeout(function () { $('bar').classList.remove('show'); }, 6000); }
   function stopPlayer() {
-    closeChat();
+    closeMenu(); closeChat();
     var v = $('video'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
     pl.on = false;
     $('player').classList.add('hidden'); $('app').classList.remove('hidden');
@@ -692,8 +843,9 @@
     touched = true;
 
     if (pl.on) {
+      if (menu.open && k !== KEY.PLAYPAUSE && k !== KEY.PLAY && k !== KEY.PAUSE) { e.preventDefault(); menuKey(k); return; }
       if (k === KEY.BACK || k === KEY.ESC || k === KEY.STOP) { e.preventDefault(); stopPlayer(); }
-      else if (k === KEY.ENTER) { if ($('bar').classList.contains('show')) $('bar').classList.remove('show'); else showBar(); }
+      else if (k === KEY.ENTER) openMenu();
       else if (k === KEY.PLAYPAUSE || k === KEY.PLAY || k === KEY.PAUSE) { var v = $('video'); if (v.paused) v.play(); else v.pause(); showBar(); }
       else if (k === KEY.RIGHT) setLayout(1);
       else if (k === KEY.LEFT) setLayout(-1);

@@ -296,13 +296,13 @@
     return '<h1>Account</h1><div class="sub">Sign in with Kick\'s own page. This app never sees your password.</div>' +
       '<div class="line"><div class="btn f primary" data-act="signin" data-key="signin">Sign in on kick.com</div>' +
       '<div class="btn f" data-act="import" data-key="import">Import my follows</div><div class="status" id="acct">' + esc(acctText) + '</div></div>' +
-      '<div class="line"><div class="btn f" data-act="preview" data-key="preview">Live preview on Home: ' + (previewOn() ? 'On' : 'Off') + '</div>' +
+      '<div class="line"><div class="btn f" data-act="preview" data-key="preview">Live previews: ' + (previewOn() ? 'On' : 'Off') + '</div>' +
       '<div class="btn f" data-act="web" data-key="web">Open kick.com</div></div>' +
       '<div class="line"><div class="btn f" data-act="update" data-key="update">Check for updates</div>' +
       '<div class="status" id="upd">' + esc(updText()) + '</div></div>' +
       '<div class="help"><b>After signing in:</b> press Home, then open Kick TV again. Your follows are added automatically.<br>' +
       '<b>Remote:</b> arrows move · OK select · Back return · Green saves a channel · Red removes one<br>' +
-      '<b>While watching:</b> OK shows info · Left/Right change the screen layout (full screen, side-by-side chat, chat over video) · Up/Down or CH+/CH− change channel</div>';
+      '<b>While watching:</b> OK opens settings (quality, layout) · Left/Right change the screen layout (full screen, side-by-side chat, chat over video) · Up/Down or CH+/CH− change channel</div>';
   }
 
   /* ---------- updates (handled by the loader installed on the TV) ---------- */
@@ -336,6 +336,7 @@
     var inRail = focused && $('rail').contains(focused);
     var inner = $('inner');
     if (lazyIO) lazyIO.disconnect();
+    stopPreview();
     inner.innerHTML = renderers[view]();
     hydrate(inner);
     setTy(viewTy, true);
@@ -412,7 +413,7 @@
     if (inRail) { stopPreview(); return; }
     lastContent = el;
     slideRow(el); glide(el);
-    if (el.classList.contains('hero')) schedulePreview(); else stopPreview();
+    schedulePreview(el);
   }
   function contentFocusables() {
     return Array.prototype.filter.call($('inner').querySelectorAll('.f'), function (el) { return el.offsetParent !== null; });
@@ -463,27 +464,58 @@
     else if (dir === 'left') setFocus(railItem(view));
   }
 
-  /* ---------- featured live preview (muted, starts after resting on it) ---------- */
-  function schedulePreview() {
-    clearTimeout(pv.timer);
-    if (pv.on) return;
+  /* ---------- live preview of the tile you're resting on ----------
+     Only one preview ever runs, using a single video player. It starts after you rest on a live
+     tile for a moment, uses a low quality, and stops the instant you move. */
+  function previewTarget(el) {
+    if (!el) return null;
+    if (el.classList.contains('hero')) { var h = lists.hero && lists.hero[0]; return h && h.url ? { el: el, box: el, inset: 5, item: h, radius: 18, maxH: 480 } : null; }
+    if (el.classList.contains('card') && el.getAttribute('data-act') === 'play') {
+      var it = (lists[el.getAttribute('data-list')] || [])[+el.getAttribute('data-i')], th = el.querySelector('.thumb');
+      if (it && it.live && it.url && th) return { el: el, box: th, inset: 0, item: it, radius: 10, maxH: 360 };
+    }
+    return null;
+  }
+  // Pick a light quality for previews; if the quality list can't be read, use Auto.
+  function lightSource(url, maxH, cb) {
+    var x = new XMLHttpRequest(), done = false, fin = function (u) { if (!done) { done = true; cb(u); } };
+    x.open('GET', url, true); x.timeout = 4000;
+    x.onload = function () {
+      var list = x.status === 200 ? parseMaster(x.responseText, url) : [];
+      for (var i = 0; i < list.length; i++) if (list[i].h <= maxH) return fin(list[i].url);
+      fin(url);
+    };
+    x.onerror = x.ontimeout = function () { fin(url); };
+    x.send();
+  }
+  function schedulePreview(el) {
+    stopPreview();
+    var t = previewTarget(el);
+    if (!t || !previewOn()) return;
     pv.timer = setTimeout(function () {
-      var hero = lists.hero && lists.hero[0], box = $('preview');
-      if (!previewOn() || document.hidden || !hero || !hero.url || pl.on || !focused || !focused.classList.contains('hero')) return;
-      var v = $('pvideo');
-      v.muted = true;
-      v.onplaying = function () { if (pv.on) { box.classList.add('show'); var h = document.querySelector('.hero'); if (h) h.classList.add('previewing'); } };
-      v.onerror = function () { stopPreview(); };
-      v.src = hero.url; pv.on = true;
-      var p = v.play(); if (p && p.catch) p.catch(function () {});
-    }, 1400);
+      if (focused !== el || pl.on || document.hidden || !document.body.contains(el)) return;
+      pv.on = true; pv.target = t;
+      lightSource(t.item.url, t.maxH, function (src) {
+        if (!pv.on || pv.target !== t || focused !== el) return;
+        var box = $('preview'), v = $('pvideo'), r = t.box.getBoundingClientRect(), b = t.inset;
+        box.style.left = (r.left + b) + 'px'; box.style.top = (r.top + b) + 'px';
+        box.style.width = (r.width - 2 * b) + 'px'; box.style.height = (r.height - 2 * b) + 'px';
+        box.style.borderRadius = t.radius + 'px';
+        v.muted = true;
+        v.onplaying = function () { if (pv.on && pv.target === t) { box.classList.add('show'); t.box.classList.add('previewing'); } };
+        v.onerror = function () { if (pv.target === t) stopPreview(); };
+        v.src = src;
+        var p = v.play(); if (p && p.catch) p.catch(function () {});
+      });
+    }, 1100);
   }
   function stopPreview() {
     clearTimeout(pv.timer);
+    if (pv.target && pv.target.box) pv.target.box.classList.remove('previewing');
+    pv.target = null;
     if (!pv.on) return;
     pv.on = false;
     $('preview').classList.remove('show');
-    var h = document.querySelector('.hero'); if (h) h.classList.remove('previewing');
     var v = $('pvideo'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
   }
 
@@ -502,7 +534,7 @@
     else if (a === 'import') importFollows(false);
     else if (a === 'web') openWeb('');
     else if (a === 'update') checkUpdates();
-    else if (a === 'preview') { try { localStorage.setItem('kicktv.preview', previewOn() ? '0' : '1'); } catch (e) {} toast('Live preview ' + (previewOn() ? 'on' : 'off') + '.'); paintNow(); }
+    else if (a === 'preview') { try { localStorage.setItem('kicktv.preview', previewOn() ? '0' : '1'); } catch (e) {} toast('Live previews ' + (previewOn() ? 'on' : 'off') + '.'); paintNow(); }
   }
 
   function toggleSave(slug, name) {
@@ -580,7 +612,7 @@
     });
   }
   function barMeta(it) {
-    $('barMeta').textContent = [it.viewers ? fmt(it.viewers) + ' viewers' : '', it.category, favs.indexOf(it.slug) !== -1 ? '★ In your channels' : 'Green: save channel'].filter(Boolean).join('  ·  ');
+    $('barMeta').textContent = [it.viewers ? fmt(it.viewers) + ' viewers' : '', it.category, 'Quality: ' + qualityLabel(), favs.indexOf(it.slug) !== -1 ? '★ In your channels' : ''].filter(Boolean).join('  ·  ');
   }
   function start(it) {
     stopPreview();
@@ -590,18 +622,137 @@
     $('barName').textContent = it.name;
     $('barTitle').textContent = it.title || '';
     barMeta(it);
-    var v = $('video');
-    v.oncanplay = function () { $('spinner').classList.add('hidden'); };
-    v.onplaying = v.oncanplay;
-    v.onerror = function () { var s = it.slug; stopPlayer(); toast('This TV could not play the stream. Opening kick.com…'); setTimeout(function () { openWeb(s); }, 1500); };
-    v.src = it.url;
-    var p = v.play(); if (p && p.catch) p.catch(function () {});
+    closeMenu(); pl.variants = null;
+    var want = qualityPref(); pl.quality = want;
+    if (want === 'auto') { setSource(it.url); loadVariants(it); }
+    else loadVariants(it, function (list) { var vv = pickVariant(list, want); setSource(vv ? vv.url : it.url); barMeta(it); });
     showBar();
     applyLayout(); if (pl.layout !== 'full') openChat(it);
   }
+  // Point the TV's video player at a stream address. The full playlist (Auto) lets the TV adapt;
+  // a single quality's playlist pins that quality. A fixed quality that fails falls back to Auto once.
+  function setSource(src) {
+    var it = pl.item, v = $('video');
+    if (!it) return;
+    $('spinner').classList.remove('hidden');
+    v.oncanplay = function () { $('spinner').classList.add('hidden'); };
+    v.onplaying = v.oncanplay;
+    v.onerror = function () {
+      if (pl.item !== it) return;
+      if (src !== it.url) { toast('That quality would not play. Switching to Auto.'); pl.quality = 'auto'; barMeta(it); setSource(it.url); return; }
+      var s = it.slug; stopPlayer(); toast('This TV could not play the stream. Opening kick.com…'); setTimeout(function () { openWeb(s); }, 1500);
+    };
+    pl.src = src; pl.quality = src === it.url ? 'auto' : pl.quality;
+    v.src = src;
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
+
+  /* ---------- quality ---------- */
+  function qualityPref() { try { return localStorage.getItem('kicktv.quality') || 'auto'; } catch (e) { return 'auto'; } }
+  // Read the stream's quality list (an HLS master playlist) into [{name, h, url, source}], best first.
+  function parseMaster(txt, base) {
+    var lines = String(txt || '').split(/\r?\n/), names = {}, out = [], i, j;
+    for (i = 0; i < lines.length; i++) {
+      var m = /^#EXT-X-MEDIA:.*TYPE=VIDEO/.test(lines[i]) && /GROUP-ID="([^"]+)"/.exec(lines[i]), n = /NAME="([^"]+)"/.exec(lines[i]);
+      if (m && n) names[m[1]] = n[1];
+    }
+    for (i = 0; i < lines.length; i++) {
+      var l = lines[i]; if (l.indexOf('#EXT-X-STREAM-INF:') !== 0) continue;
+      var res = /RESOLUTION=(\d+)x(\d+)/.exec(l), fps = /FRAME-RATE=([\d.]+)/.exec(l), grp = /VIDEO="([^"]+)"/.exec(l);
+      var url = '';
+      for (j = i + 1; j < lines.length; j++) { if (lines[j] && lines[j].charAt(0) !== '#') { url = lines[j].trim(); break; } }
+      if (!url) continue;
+      if (!/^https?:/.test(url)) url = base.replace(/[^\/]*(\?.*)?$/, '') + url;
+      var h = res ? +res[2] : 0, f = fps ? Math.round(+fps[1]) : 30;
+      out.push({ name: (grp && names[grp[1]]) || (h + 'p' + (f > 30 ? f : '')), h: h, url: url, source: !!(grp && grp[1] === 'chunked') });
+    }
+    out.sort(function (a, b) { return b.h - a.h; });
+    return out;
+  }
+  // Some of Kick's video servers leave out the header that lets an app read the quality list,
+  // so a failed read is retried once; if it still fails, the stream simply plays on Auto.
+  function loadVariants(it, cb, retried) {
+    var x = new XMLHttpRequest(), done = false, fin = function (list) {
+      if (!list.length && !retried && pl.item === it) { done = true; return setTimeout(function () { loadVariants(it, cb, true); }, 700); }
+      if (done) return; done = true;
+      if (pl.item === it) { pl.variants = list; if (menu.open) renderMenu(); }
+      if (cb && pl.item === it) cb(list);
+    };
+    x.open('GET', it.url, true); x.timeout = 8000;
+    x.onload = function () { fin(x.status === 200 ? parseMaster(x.responseText, it.url) : []); };
+    x.onerror = x.ontimeout = function () { fin([]); };
+    x.send();
+  }
+  // Your choice, or the closest quality below it (e.g. 720p60 asked, 720p30 or 480p offered).
+  function pickVariant(list, pref) {
+    if (!list || !list.length || pref === 'auto') return null;
+    for (var i = 0; i < list.length; i++) if (list[i].name === pref) return list[i];
+    var ph = parseInt(pref, 10) || 0;
+    for (i = 0; i < list.length; i++) if (list[i].h <= ph) return list[i];
+    return list[list.length - 1];
+  }
+  function qualityLabel() {
+    if (pl.quality === 'auto' || !pl.variants) return 'Auto';
+    for (var i = 0; i < pl.variants.length; i++) if (pl.variants[i].url === pl.src) return pl.variants[i].name + (pl.variants[i].source ? ' (Source)' : '');
+    return 'Auto';
+  }
+  function setQuality(pref) {
+    try { localStorage.setItem('kicktv.quality', pref); } catch (e) {}
+    pl.quality = pref;
+    var vv = pickVariant(pl.variants, pref);
+    setSource(vv ? vv.url : pl.item.url);
+    toast('Quality: ' + qualityLabel());
+    barMeta(pl.item);
+  }
+
+  /* ---------- player settings menu (OK while watching) ---------- */
+  var LAYOUT_SHORT = { full: 'Full screen', side: 'Side-by-side chat', overlay: 'Chat over video' };
+  var menu = { open: false, level: 'main', idx: 0 };
+  function menuItems() {
+    var it = pl.item || {};
+    if (menu.level === 'quality') {
+      if (!pl.variants) return [{ label: 'Loading qualities…' }];
+      if (!pl.variants.length) return [
+        { label: 'Qualities aren\'t available for this stream. Playing on Auto.' },
+        { label: 'Try again', go: function () { pl.variants = null; loadVariants(pl.item); } }];
+      var pref = qualityPref();
+      return [{ label: 'Auto (adjusts to your internet)', check: pref === 'auto', go: function () { setQuality('auto'); closeMenu(); } }]
+        .concat(pl.variants.map(function (v) {
+          return { label: v.name + (v.source ? ' (Source)' : ''), check: pref !== 'auto' && pl.src === v.url, go: function () { setQuality(v.name); closeMenu(); } };
+        }));
+    }
+    if (menu.level === 'layout') {
+      return LAYOUTS.map(function (l) { return { label: LAYOUT_SHORT[l], check: pl.layout === l, go: function () { setLayout(LAYOUTS.indexOf(l) - LAYOUTS.indexOf(pl.layout)); closeMenu(); } }; });
+    }
+    return [
+      { label: 'Quality', value: qualityLabel(), go: function () { menu.level = 'quality'; menu.idx = 0; if (!pl.variants && pl.item) loadVariants(pl.item); } },
+      { label: 'Screen layout', value: LAYOUT_SHORT[pl.layout], go: function () { menu.level = 'layout'; menu.idx = LAYOUTS.indexOf(pl.layout); } },
+      { label: favs.indexOf(it.slug) !== -1 ? 'Remove from your channels' : 'Save to your channels', go: function () { toggleSave(it.slug, it.name); barMeta(it); closeMenu(); } }
+    ];
+  }
+  function renderMenu() {
+    var items = menuItems(); menu.idx = Math.max(0, Math.min(menu.idx, items.length - 1));
+    var title = menu.level === 'quality' ? 'Quality' : menu.level === 'layout' ? 'Screen layout' : 'Settings';
+    $('pmenu').innerHTML = '<div class="pm-title">' + (menu.level !== 'main' ? '‹ ' : '') + title + '</div>' + items.map(function (m, i) {
+      return '<div class="pm-row' + (i === menu.idx ? ' sel' : '') + '"><span class="pm-check">' + (m.check ? '✓' : '') + '</span><span class="pm-label">' + esc(m.label) + '</span>' +
+        (m.value ? '<span class="pm-value">' + esc(m.value) + ' ›</span>' : '') + '</div>';
+    }).join('');
+  }
+  function openMenu() { menu = { open: true, level: 'main', idx: 0 }; $('pmenu').classList.add('show'); $('bar').classList.add('show'); clearTimeout(pl.barT); renderMenu(); }
+  function closeMenu() { if (!menu.open) return; menu.open = false; $('pmenu').classList.remove('show'); showBar(); }
+  function menuKey(k) {
+    var items = menuItems();
+    if (k === KEY.UP) menu.idx = (menu.idx - 1 + items.length) % items.length;
+    else if (k === KEY.DOWN) menu.idx = (menu.idx + 1) % items.length;
+    else if (k === KEY.ENTER || k === KEY.RIGHT) { var m = items[menu.idx]; if (m && m.go) m.go(); }
+    else if (k === KEY.BACK || k === KEY.ESC || k === KEY.LEFT) { if (menu.level !== 'main') { menu.level = 'main'; menu.idx = 0; } else { closeMenu(); return; } }
+    else return;
+    if (menu.open) renderMenu();
+  }
+
   function showBar() { $('bar').classList.add('show'); clearTimeout(pl.barT); pl.barT = setTimeout(function () { $('bar').classList.remove('show'); }, 6000); }
   function stopPlayer() {
-    closeChat();
+    closeMenu(); closeChat();
     var v = $('video'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
     pl.on = false;
     $('player').classList.add('hidden'); $('app').classList.remove('hidden');
@@ -686,8 +837,9 @@
     touched = true;
 
     if (pl.on) {
+      if (menu.open && k !== KEY.PLAYPAUSE && k !== KEY.PLAY && k !== KEY.PAUSE) { e.preventDefault(); menuKey(k); return; }
       if (k === KEY.BACK || k === KEY.ESC || k === KEY.STOP) { e.preventDefault(); stopPlayer(); }
-      else if (k === KEY.ENTER) { if ($('bar').classList.contains('show')) $('bar').classList.remove('show'); else showBar(); }
+      else if (k === KEY.ENTER) openMenu();
       else if (k === KEY.PLAYPAUSE || k === KEY.PLAY || k === KEY.PAUSE) { var v = $('video'); if (v.paused) v.play(); else v.pause(); showBar(); }
       else if (k === KEY.RIGHT) setLayout(1);
       else if (k === KEY.LEFT) setLayout(-1);
