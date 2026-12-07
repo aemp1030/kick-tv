@@ -1,7 +1,11 @@
-# Installing Kick TV on a Samsung TV (TU700D)
+# Installing Kick TV on a Samsung TV
 
-Unofficial, personal-use app. You need: the TV, a Windows PC on the **same Wi-Fi/network**, and a way to press OK on the TV
-(the replacement remote BN59-01315J, a USB mouse/keyboard plugged into the TV, or the SmartThings phone app).
+Kick TV is an unofficial app, not affiliated with Kick. You need:
+- a Samsung smart TV (Tizen),
+- a Windows PC on the **same Wi-Fi/network** as the TV,
+- a free **Samsung account**,
+- a way to press OK on the TV: its remote, a USB mouse or keyboard plugged into the TV, or the SmartThings phone app,
+- the app file **KickTV.wgt** from https://github.com/aemp1030/kick-tv (click it, then **Download raw file**).
 
 ## 1. Turn on Developer Mode on the TV
 1. Find your PC's IP address: on the PC press Start, type `cmd`, open it, type `ipconfig`, press Enter.
@@ -21,12 +25,16 @@ Unofficial, personal-use app. You need: the TV, a Windows PC on the **same Wi-Fi
 3. Enter the TV's IP. Sign in with a **Samsung account** when asked (TVs need a Samsung certificate, not a plain Tizen one).
 4. If the TV shows an "Allow" pop-up, press OK. The app appears in Apps as **Kick TV**.
 
+If the install fails, check that Developer Mode is on with your PC's current IP, that both devices are on the
+same network, and that you signed in with a Samsung account (not only a Tizen certificate).
+
 ### Option B: Tizen Studio (more steps)
 1. Install Tizen Studio, then in Package Manager install **Samsung TV Extensions**.
 2. Certificate Manager → new **Samsung** certificate, device type **TV**, sign in with your Samsung account. Name the profile e.g. `kicktv`.
 3. Connect to the TV (Device Manager → Remote Device Manager → add the TV's IP → connect).
 4. From the `kick-tv` folder:
    ```
+   python3 build.py
    tizen package -t wgt -s kicktv -- build/tv
    tizen install -n build/tv/KickTV.wgt -t <device name shown by `sdb devices`>
    ```
@@ -84,7 +92,7 @@ You stay signed in until Kick's sign-in expires (usually weeks to months) or the
 Kick TV updates itself. The app on your TV is a small loader with a full copy of Kick TV built in.
 Each time you open it:
 1. It starts right away with the newest copy it already has (it never waits on the internet).
-2. About 8 seconds later it quietly checks your update site. If there's a newer version, it downloads
+2. About 8 seconds later it quietly checks the project's update site. If there's a newer version, it downloads
    and checks it, and you see "Kick TV X downloaded…". The new version is used the **next** time you open the app.
 3. If the update site is down, or a download is broken, it keeps using what it has.
    If a new version ever crashes on start, the app goes back to its built-in copy and skips that version.
@@ -95,21 +103,6 @@ Your channels and settings are kept through updates.
 
 You only reinstall from the PC when:
 - a TV firmware update or turning Developer Mode off removes the app, or
-- the loader itself changes (rare; I'll say so).
+- the loader itself changes (rare; the project page will say so).
 
-### Setting up the update site (one time)
-The update files live on a free GitHub Pages website that you own:
-1. Create a free account at github.com (if you don't have one).
-2. Connect GitHub to Claude: open claude.ai/connect-github and follow the steps.
-3. On GitHub, create a new **public** repository named `kick-tv` (github.com/new). Leave it empty.
-4. Tell Claude: "my GitHub repo is NAME/kick-tv". Claude uploads the update files, turns on GitHub Pages,
-   and builds your final `KickTV.wgt` pointing at `https://NAME.github.io/kick-tv/`.
-5. Install that `KickTV.wgt` on the TV (section 2). From then on, updates arrive by themselves.
-
-Note: a public repository means anyone can see the app's code. It contains no passwords or personal
-information, only the app and your four starter channel names.
-
-### For whoever makes changes
-The project lives in the GitHub repository aemp1030/kick-tv. Edit files in `src/`, raise the number in `VERSION`
-(for example 3.0.0 → 3.0.1), run `python3 build.py`, then commit and push. GitHub Pages publishes `docs/`,
-and TVs pick up the new version the next time the app is opened.
+To change the app or run your own copy with its own update site, see "Building your own copy" in README.md.

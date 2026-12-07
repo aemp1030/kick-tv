@@ -1,9 +1,100 @@
-# Kick TV
+# Kick TV for Samsung TVs (unofficial)
 
-Unofficial, personal-use Kick app for a Samsung (Tizen) TV. Not affiliated with Kick.
+A free, unofficial Kick app for Samsung smart TVs (Tizen). Kick has official apps for Fire TV, Google TV and
+Apple TV, but not yet for Samsung, so this fills the gap until it does.
 
-- `KickTV.wgt` – the app to install on the TV (see `INSTALL.md`)
-- `src/` – the app (screens, styles, code)
-- `shell/` – the small loader installed on the TV; it loads the newest app version from the update site
-- `docs/` – the update site, published by GitHub Pages at https://aemp1030.github.io/kick-tv/
-- `build.py` – builds `KickTV.wgt` and `docs/` (raise `VERSION` first)
+> **Not affiliated with, endorsed by, or supported by Kick.** "Kick" and the Kick logo are trademarks of their owner.
+> This app reads Kick's public website data (not an official API), so it can stop working if Kick changes things.
+> For personal use, at your own risk.
+
+![Home screen](media/home.jpg)
+
+## Features
+
+- **TV-style home screen:** a featured live stream, then rows that slide sideways: live channels you follow,
+  featured, popular, and top categories.
+- **Live previews:** rest on any live tile for a moment and a silent preview plays in that tile only.
+- **Browse and search:** all categories by viewers, who's live in each, and channel search.
+- **Your channels:** save any channel (Green button) and see who's live first. Optional import of your Kick follows.
+- **Player:** live chat (read-only) beside or over the video, plus a quality menu
+  (Auto, 1080p60, 720p60, 480p, 360p, 160p) that remembers your choice.
+- **Always live:** starts close to real time and catches back up after buffering. No rewinding.
+- **Light on the TV:** small pictures that load as you go, simple animations, and nothing running in the background.
+- **Updates itself:** new versions download in the background and apply the next time you open the app.
+
+| Rows | Browse |
+|---|---|
+| ![Rows](media/rows.jpg) | ![Browse](media/browse.jpg) |
+| **Menu** | **Quality** |
+| ![Menu](media/menu.jpg) | ![Quality](media/quality.jpg) |
+
+## Install
+
+You need a Samsung smart TV, a Windows PC on the same Wi-Fi, a free Samsung account, and a way to press OK on the
+TV (its remote, a USB keyboard or mouse plugged into the TV, or the SmartThings phone app).
+
+1. Download **[KickTV.wgt](https://github.com/aemp1030/kick-tv/raw/main/KickTV.wgt)**.
+2. Turn on Developer Mode on the TV and install the file with
+   **Apps2Samsung** (free and open source; download it only from its own GitHub Releases page) or Tizen Studio.
+
+Step-by-step instructions, written for people new to this: **[INSTALL.md](INSTALL.md)**.
+
+## Remote controls
+
+| Where | Button | What it does |
+|---|---|---|
+| Menus | Arrows / OK / Back | Move, select, go back (Back on Home closes the app) |
+| Menus | Left | Opens the side menu: Home, Following, Browse, Search, Account |
+| Any channel | Green / Red | Save / remove it from your channels |
+| Watching | OK | Settings: quality, screen layout, save channel |
+| Watching | Left / Right | Switch layout: full screen, chat beside video, chat over video |
+| Watching | Up / Down, CH+ / CH− | Next / previous live channel in that row |
+| Watching | Play/Pause | Pause; press again to jump back to live |
+
+## Good to know
+
+- **Developer Mode apps can disappear.** A TV firmware update or turning Developer Mode off can remove the app.
+  Just install it again; your channels come back with it if the TV kept the app's data.
+- **Video** is played by the TV's own player. Most recent Samsung TVs handle Kick's streams (H.264 up to 1080p60).
+  If a stream won't play, the app opens kick.com instead.
+- **Quality list:** some of Kick's video servers don't share their quality list with apps. Those streams play on
+  Auto, and the app says so.
+- **Signing in** happens on Kick's own sign-in page inside the app. The app never sees your password.
+  Importing follows uses an unofficial method and may not work on every TV.
+- **Starter channels:** a fresh install starts with a few example channels. Remove any with the Red button and
+  add your own by name in Following.
+- **Chat** is read-only.
+- **Live previews** can be turned off in Account if your TV feels slow.
+
+## How updates work
+
+The installed app is a small loader with a full copy of Kick TV built in. Each time you open it, it starts right
+away with the newest copy it has, then checks this project's update site
+(`https://aemp1030.github.io/kick-tv/`) in the background. A newer version is downloaded, checked, and used the
+next time you open the app. If the site is down or a download looks wrong, it keeps what it has; if a new version
+crashes on start, it goes back to its built-in copy and skips that version.
+
+## Building your own copy
+
+```
+src/        the app: app.html (screens), style.css, app.js, config.xml, icon.png
+shell/      the loader installed on the TV (boot.js, index.html)
+docs/       the update site, published by GitHub Pages
+build.py    builds KickTV.wgt and docs/
+VERSION     the version number; raise it for every update
+site.txt    the update site address baked into the loader
+```
+
+To make a change: edit `src/`, raise `VERSION` (for example 3.0.4 → 3.0.5), run `python3 build.py`, commit and push.
+GitHub Pages publishes `docs/`, and installed TVs pick it up the next time the app is opened.
+
+**Forking?** Point the loader at your own update site so your installs follow your changes, not this repository:
+enable GitHub Pages on your fork (branch `main`, folder `/docs`), then run
+`python3 build.py --url https://YOURNAME.github.io/kick-tv/` and install the new `KickTV.wgt`.
+
+To try it on a computer, open `build/tv/index.html` in Chrome after building: arrow keys, Enter and Escape act as
+the remote.
+
+## License
+
+The code is under the [MIT License](LICENSE). Kick's name and logo are not covered by it; they belong to their owner.
