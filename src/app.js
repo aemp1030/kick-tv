@@ -146,18 +146,34 @@
     var status = it.err ? 'Open on kick.com' : live ? (it.category || 'Live') : it.checking ? 'Checking…' : 'Offline';
     return '<div class="card f" data-act="play" data-list="' + listId + '" data-i="' + i + '"' + (ri != null ? ' data-ri="' + ri + '"' : '') +
       ' data-slug="' + esc(it.slug) + '" data-key="' + listId + ':' + esc(it.slug) + '">' +
-      '<div class="thumb' + (live ? '' : ' off') + '" style="background-image:' + cssUrl(thumb || it.avatar) + '">' +
+      '<div class="thumb' + (live ? '' : ' off') + '"' + lazy(thumb || it.avatar) + '>' +
       (live ? '<span class="badge-live">LIVE</span>' + (it.viewers ? '<span class="badge-vc">' + fmt(it.viewers) + ' viewers</span>' : '') :
         it.checking ? '' : '<span class="badge-off">Offline</span>') +
-      '</div><div class="meta"><div class="av" style="background-image:' + cssUrl(it.avatar) + '"></div><div class="txt">' +
+      '</div><div class="meta"><div class="av"' + lazy(it.avatar) + '></div><div class="txt">' +
       '<div class="t1">' + esc(live && it.title ? it.title : it.name) + '</div>' +
       '<div class="t2">' + esc(it.name) + '</div><div class="t3">' + esc(status) + '</div></div></div></div>';
   }
   function catCard(c, ri) {
     var art = c.banner ? (c.banner.src || c.banner.url) : '';
     return '<div class="cat f" data-act="cat" data-slug-cat="' + esc(c.slug) + '" data-name="' + esc(c.name) + '"' + (ri != null ? ' data-ri="' + ri + '"' : '') +
-      ' data-key="cat:' + esc(c.slug) + '"><div class="art" style="background-image:' + cssUrl(art) + '">' + (art ? '' : esc(c.name)) + '</div>' +
+      ' data-key="cat:' + esc(c.slug) + '"><div class="art"' + lazy(art) + '>' + (art ? '' : esc(c.name)) + '</div>' +
       '<div class="t1">' + esc(c.name) + '</div><div class="t2">' + fmt(c.viewers) + ' viewers</div></div>';
+  }
+  /* Pictures load only when their card is on or near the screen: less download and less
+     picture memory on the TV. Falls back to loading everything if the TV lacks IntersectionObserver. */
+  function lazy(u) { return u ? ' data-bg="' + esc(u) + '"' : ''; }
+  var lazyIO = window.IntersectionObserver ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      var el = en.target; lazyIO.unobserve(el);
+      el.style.backgroundImage = cssUrl(el.getAttribute('data-bg')); el.removeAttribute('data-bg');
+    });
+  }, { root: null, rootMargin: '300px 500px 300px 500px' }) : null;
+  function hydrate(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-bg]'), function (el) {
+      if (lazyIO) lazyIO.observe(el);
+      else { el.style.backgroundImage = cssUrl(el.getAttribute('data-bg')); el.removeAttribute('data-bg'); }
+    });
   }
   function skeletons(n, cls) { var s = ''; for (var i = 0; i < n; i++) s += '<div class="sk ' + cls + '"><div></div></div>'; return s; }
   function rowBlock(title, rowId, cardsHtml) {
@@ -319,7 +335,9 @@
     var key = focused && focused.getAttribute('data-key');
     var inRail = focused && $('rail').contains(focused);
     var inner = $('inner');
+    if (lazyIO) lazyIO.disconnect();
     inner.innerHTML = renderers[view]();
+    hydrate(inner);
     setTy(viewTy, true);
     Array.prototype.forEach.call(document.querySelectorAll('#rail .nav'), function (n) {
       var nv = n.getAttribute('data-view'); n.classList.toggle('sel', nv === view || (view === 'category' && nv === 'browse'));
