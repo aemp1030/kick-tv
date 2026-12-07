@@ -7,35 +7,6 @@
   var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, BACK: 10009, ESC: 27, RED: 403, GREEN: 404,
     PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, CH_UP: 427, CH_DOWN: 428, DONE: 65376, CANCEL: 65385 };
   var API = 'https://kick.com';
-  // Kick's public chat runs on Pusher. Like kick.com itself, the app asks Kick for the current connection
-  // key each time (Kick changes it now and then). Last key that worked is kept as a fallback.
-  var CHAT_FALLBACK = { key: '34bf7a0ff419a2a775b9', cluster: 'us2' };
-  function chatUrl(c) { return 'wss://ws-' + c.cluster + '.pusher.com/app/' + c.key + '?protocol=7&client=js&version=8.4.0&flash=false'; }
-  function savedChat() { try { var c = JSON.parse(localStorage.getItem('kicktv.chatkey')); if (c && c.key && c.cluster) return c; } catch (e) {} return CHAT_FALLBACK; }
-  function chatSettings(channelId, cb) {
-    if (!channelId) return cb(savedChat());
-    var x = new XMLHttpRequest(), done = false, finish = function (c) { if (!done) { done = true; cb(c); } };
-    x.open('POST', 'https://web.kick.com/api/v1/realtime/channels/' + channelId + '/chat/connection', true);
-    x.setRequestHeader('Content-Type', 'application/json'); x.setRequestHeader('Accept', 'application/json');
-    x.timeout = 8000;
-    x.onload = function () {
-      try {
-        var conns = JSON.parse(x.responseText).data.connections;
-        for (var i = 0; i < conns.length; i++) {
-          var cr = conns[i].credentials || {};
-          if (conns[i].provider === 'pusher' && /^[a-z0-9]+$/.test(cr.app_key || '') && /^[a-z0-9]+$/.test(cr.cluster || '')) {
-            var c = { key: cr.app_key, cluster: cr.cluster };
-            try { localStorage.setItem('kicktv.chatkey', JSON.stringify(c)); } catch (e) {}
-            return finish(c);
-          }
-        }
-      } catch (e) {}
-      finish(savedChat());
-    };
-    x.onerror = x.ontimeout = function () { finish(savedChat()); };
-    var id = 'tv-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-    x.send(JSON.stringify({ client: { id: id, type: 'web' }, capabilities: { accepted_providers: [{ provider: 'pusher' }] } }));
-  }
   var ST = { fav: 'kicktv.favorites', hidden: 'kicktv.hidden' };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -86,20 +57,25 @@
   var toastT = 0;
   function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, 3500); }
 
+  // Every internet request goes through here: calls back exactly once with (error, text, status).
+  function request(o, cb) {
+    var x = new XMLHttpRequest(), done = false;
+    var fin = function (err, txt) { if (!done) { done = true; cb(err, txt, x.status); } };
+    x.open(o.method || 'GET', o.url, true);
+    for (var h in (o.headers || {})) x.setRequestHeader(h, o.headers[h]);
+    if (o.creds) x.withCredentials = true;
+    x.timeout = o.timeout || 10000;
+    x.onload = function () { fin(x.status === 200 ? null : new Error('HTTP ' + x.status), x.responseText); };
+    x.onerror = function () { fin(new Error('network')); };
+    x.ontimeout = function () { fin(new Error('timeout')); };
+    x.send(o.body || null);
+  }
   function get(path, cb, creds) {
-    var x = new XMLHttpRequest();
-    x.open('GET', API + path, true);
-    x.setRequestHeader('Accept', 'application/json');
-    if (creds) x.withCredentials = true;
-    x.timeout = 12000;
-    x.onload = function () {
-      if (x.status !== 200) { var e = new Error('HTTP ' + x.status); e.status = x.status; return cb(e); }
-      var d; try { d = JSON.parse(x.responseText); } catch (er) { return cb(new Error('bad reply')); }
+    request({ url: API + path, headers: { Accept: 'application/json' }, creds: creds, timeout: 12000 }, function (err, txt, status) {
+      if (err) { err.status = status; return cb(err); }
+      var d; try { d = JSON.parse(txt); } catch (er) { return cb(new Error('bad reply')); }
       cb(null, d);
-    };
-    x.onerror = function () { cb(new Error('network')); };
-    x.ontimeout = function () { cb(new Error('timeout')); };
-    x.send();
+    });
   }
 
   /* ---------- turn Kick's replies into one item shape ---------- */
@@ -344,7 +320,7 @@
       var nv = n.getAttribute('data-view'); n.classList.toggle('sel', nv === view || (view === 'category' && nv === 'browse'));
     });
     if (!touched && view === 'home' && !pl.on) { var hero = inner.querySelector('.hero.f'); if (hero) { setFocus(hero, true); return; } }
-    if (inRail && !wantContent) { if (lastContent && !document.body.contains(lastContent)) lastContent = (key && null) || null; return; }
+    if (inRail && !wantContent) { if (lastContent && !document.body.contains(lastContent)) lastContent = null; return; }
     var el = !wantContent && key && inner.querySelector('[data-key="' + key.replace(/"/g, '\\"') + '"]');
     if (el) { setFocus(el, true); return; }
     if (wantContent || (focused && !document.body.contains(focused))) {
@@ -478,15 +454,11 @@
   }
   // Pick a light quality for previews; if the quality list can't be read, use Auto.
   function lightSource(url, maxH, cb) {
-    var x = new XMLHttpRequest(), done = false, fin = function (u) { if (!done) { done = true; cb(u); } };
-    x.open('GET', url, true); x.timeout = 4000;
-    x.onload = function () {
-      var list = x.status === 200 ? parseMaster(x.responseText, url) : [];
-      for (var i = 0; i < list.length; i++) if (list[i].h <= maxH) return fin(list[i].url);
-      fin(url);
-    };
-    x.onerror = x.ontimeout = function () { fin(url); };
-    x.send();
+    request({ url: url, timeout: 4000 }, function (err, txt) {
+      var list = err ? [] : parseMaster(txt, url);
+      for (var i = 0; i < list.length; i++) if (list[i].h <= maxH) return cb(list[i].url);
+      cb(url);
+    });
   }
   function schedulePreview(el) {
     stopPreview();
@@ -702,16 +674,13 @@
   // Some of Kick's video servers leave out the header that lets an app read the quality list,
   // so a failed read is retried once; if it still fails, the stream simply plays on Auto.
   function loadVariants(it, cb, retried) {
-    var x = new XMLHttpRequest(), done = false, fin = function (list) {
-      if (!list.length && !retried && pl.item === it) { done = true; return setTimeout(function () { loadVariants(it, cb, true); }, 700); }
-      if (done) return; done = true;
-      if (pl.item === it) { pl.variants = list; if (menu.open) renderMenu(); }
-      if (cb && pl.item === it) cb(list);
-    };
-    x.open('GET', it.url, true); x.timeout = 8000;
-    x.onload = function () { fin(x.status === 200 ? parseMaster(x.responseText, it.url) : []); };
-    x.onerror = x.ontimeout = function () { fin([]); };
-    x.send();
+    request({ url: it.url, timeout: 8000 }, function (err, txt) {
+      if (pl.item !== it) return;
+      var list = err ? [] : parseMaster(txt, it.url);
+      if (!list.length && !retried) return setTimeout(function () { loadVariants(it, cb, true); }, 700);
+      pl.variants = list; if (menu.open) renderMenu();
+      if (cb) cb(list);
+    });
   }
   // Your choice, or the closest quality below it (e.g. 720p60 asked, 720p30 or 480p offered).
   function pickVariant(list, pref) {
@@ -783,7 +752,7 @@
   function showBar() { $('bar').classList.add('show'); clearTimeout(pl.barT); pl.barT = setTimeout(function () { $('bar').classList.remove('show'); }, 6000); }
   function stopPlayer() {
     clearInterval(pl.liveT);
-    closeMenu(); closeChat();
+    closeMenu(); closeChat(); $('chatlog').innerHTML = '';
     var v = $('video'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
     pl.on = false;
     $('player').classList.add('hidden'); $('app').classList.remove('hidden');
@@ -815,7 +784,33 @@
     toast(LAYOUT_NAMES[pl.layout]);
   }
 
-  /* ---------- chat (read-only) ---------- */
+  /* ---------- chat (read-only) ----------
+     Kick's public chat runs on Pusher. Like kick.com itself, the app asks Kick for the current connection
+     key each time (Kick changes it now and then). The last key that worked is kept as a fallback. */
+  var CHAT_FALLBACK = { key: '34bf7a0ff419a2a775b9', cluster: 'us2' };
+  function chatUrl(c) { return 'wss://ws-' + c.cluster + '.pusher.com/app/' + c.key + '?protocol=7&client=js&version=8.4.0&flash=false'; }
+  function savedChat() { try { var c = JSON.parse(localStorage.getItem('kicktv.chatkey')); if (c && c.key && c.cluster) return c; } catch (e) {} return CHAT_FALLBACK; }
+  function chatSettings(channelId, cb) {
+    if (!channelId) return cb(savedChat());
+    var id = 'tv-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    request({ method: 'POST', url: 'https://web.kick.com/api/v1/realtime/channels/' + channelId + '/chat/connection', timeout: 8000,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ client: { id: id, type: 'web' }, capabilities: { accepted_providers: [{ provider: 'pusher' }] } }) },
+    function (err, txt) {
+      try {
+        var conns = JSON.parse(txt).data.connections;
+        for (var i = 0; !err && i < conns.length; i++) {
+          var cr = conns[i].credentials || {};
+          if (conns[i].provider === 'pusher' && /^[a-z0-9]+$/.test(cr.app_key || '') && /^[a-z0-9]+$/.test(cr.cluster || '')) {
+            var c = { key: cr.app_key, cluster: cr.cluster };
+            try { localStorage.setItem('kicktv.chatkey', JSON.stringify(c)); } catch (e) {}
+            return cb(c);
+          }
+        }
+      } catch (e) {}
+      cb(savedChat());
+    });
+  }
   function chatLine(html, sys) {
     var log = $('chatlog'), d = document.createElement('div');
     d.className = 'msg' + (sys ? ' sys' : ''); d.innerHTML = html; log.appendChild(d);
