@@ -1,0 +1,738 @@
+/* Kick TV — unofficial personal-use Kick app for Samsung Tizen TVs.
+   Slim side menu that opens on focus, sliding rows, live preview on the featured stream,
+   categories, search, full-screen player with a chat panel. Uses Kick's public (unofficial)
+   web endpoints; if a stream can't be read or played, it falls back to opening kick.com. */
+(function () {
+  'use strict';
+  var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, BACK: 10009, ESC: 27, RED: 403, GREEN: 404,
+    PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, CH_UP: 427, CH_DOWN: 428, DONE: 65376, CANCEL: 65385 };
+  var API = 'https://kick.com';
+  // Kick's public chat runs on Pusher. Like kick.com itself, the app asks Kick for the current connection
+  // key each time (Kick changes it now and then). Last key that worked is kept as a fallback.
+  var CHAT_FALLBACK = { key: '34bf7a0ff419a2a775b9', cluster: 'us2' };
+  function chatUrl(c) { return 'wss://ws-' + c.cluster + '.pusher.com/app/' + c.key + '?protocol=7&client=js&version=8.4.0&flash=false'; }
+  function savedChat() { try { var c = JSON.parse(localStorage.getItem('kicktv.chatkey')); if (c && c.key && c.cluster) return c; } catch (e) {} return CHAT_FALLBACK; }
+  function chatSettings(channelId, cb) {
+    if (!channelId) return cb(savedChat());
+    var x = new XMLHttpRequest(), done = false, finish = function (c) { if (!done) { done = true; cb(c); } };
+    x.open('POST', 'https://web.kick.com/api/v1/realtime/channels/' + channelId + '/chat/connection', true);
+    x.setRequestHeader('Content-Type', 'application/json'); x.setRequestHeader('Accept', 'application/json');
+    x.timeout = 8000;
+    x.onload = function () {
+      try {
+        var conns = JSON.parse(x.responseText).data.connections;
+        for (var i = 0; i < conns.length; i++) {
+          var cr = conns[i].credentials || {};
+          if (conns[i].provider === 'pusher' && /^[a-z0-9]+$/.test(cr.app_key || '') && /^[a-z0-9]+$/.test(cr.cluster || '')) {
+            var c = { key: cr.app_key, cluster: cr.cluster };
+            try { localStorage.setItem('kicktv.chatkey', JSON.stringify(c)); } catch (e) {}
+            return finish(c);
+          }
+        }
+      } catch (e) {}
+      finish(savedChat());
+    };
+    x.onerror = x.ontimeout = function () { finish(savedChat()); };
+    var id = 'tv-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    x.send(JSON.stringify({ client: { id: id, type: 'web' }, capabilities: { accepted_providers: [{ provider: 'pusher' }] } }));
+  }
+  var ST = { fav: 'kicktv.favorites', hidden: 'kicktv.hidden' };
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- saved channels ---------- */
+  var STARTERS = ['buddha', 'anthonyz', 'crystalst', 'sykkuno'];
+  var DROPPED = ['xqc', 'adinross']; // removed at your request; also kept out of follows imports
+  var favs = loadList(ST.fav, STARTERS);
+  try {
+    if (!localStorage.getItem('kicktv.starters.v2')) {
+      var hid = loadList(ST.hidden);
+      DROPPED.forEach(function (s) { var i = favs.indexOf(s); if (i !== -1) favs.splice(i, 1); if (hid.indexOf(s) === -1) hid.push(s); });
+      STARTERS.slice().reverse().forEach(function (s) { if (favs.indexOf(s) === -1) favs.unshift(s); var j = hid.indexOf(s); if (j !== -1) hid.splice(j, 1); });
+      saveList(ST.fav, favs); saveList(ST.hidden, hid);
+      localStorage.setItem('kicktv.starters.v2', '1');
+    }
+  } catch (e) {}
+
+  var info = {};            // slug -> channel item (from the channel API)
+  var lists = {};           // list id -> items shown on screen (used by OK and channel switching)
+  var cache = {};           // featured, popular, topcats
+  var view = 'home', stack = [], focused = null, lastContent = null, searchQ = '', acctText = '';
+  var browse = { page: 1, items: [], done: false, busy: false };
+  var catView = { slug: '', name: '', page: 1, items: [], done: false, busy: false };
+  var touched = false, wantContent = false;
+  var rowTx = {}, rowIdx = {}, viewTy = 0;   // row slide positions, remembered card per row, page offset
+  var LAYOUTS = ['full', 'side', 'overlay'];
+  var LAYOUT_NAMES = { full: 'Full screen', side: 'Video + chat side by side', overlay: 'Full screen with chat over the video' };
+  var pl = { on: false, list: [], idx: -1, item: null, ws: null, barT: 0,
+    layout: (function () { try { var l = localStorage.getItem('kicktv.layout'); return LAYOUTS.indexOf(l) !== -1 ? l : 'full'; } catch (e) { return 'full'; } })() };
+  var pv = { timer: 0, on: false };          // featured live preview
+  function previewOn() { try { return localStorage.getItem('kicktv.preview') !== '0'; } catch (e) { return true; } }
+
+  try {
+    if (window.tizen && tizen.tvinputdevice) {
+      ['ColorF0Red', 'ColorF1Green', 'MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'ChannelUp', 'ChannelDown'].forEach(function (k) {
+        try { tizen.tvinputdevice.registerKey(k); } catch (e) {}
+      });
+    }
+  } catch (e) {}
+
+  /* ---------- small helpers ---------- */
+  function loadList(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); if (v && v.length) return v; } catch (e) {} return d ? d.slice() : []; }
+  function saveList(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function cssUrl(u) { return u ? "url('" + String(u).replace(/['"()\\\s]/g, encodeURIComponent) + "')" : 'none'; }
+  function fmt(n) { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
+  function clean(s) { return String(s || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?kick\.com\//, '').replace(/[^a-z0-9_\-]/g, ''); }
+  var toastT = 0;
+  function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, 3500); }
+
+  function get(path, cb, creds) {
+    var x = new XMLHttpRequest();
+    x.open('GET', API + path, true);
+    x.setRequestHeader('Accept', 'application/json');
+    if (creds) x.withCredentials = true;
+    x.timeout = 12000;
+    x.onload = function () {
+      if (x.status !== 200) { var e = new Error('HTTP ' + x.status); e.status = x.status; return cb(e); }
+      var d; try { d = JSON.parse(x.responseText); } catch (er) { return cb(new Error('bad reply')); }
+      cb(null, d);
+    };
+    x.onerror = function () { cb(new Error('network')); };
+    x.ontimeout = function () { cb(new Error('timeout')); };
+    x.send();
+  }
+
+  /* ---------- turn Kick's replies into one item shape ---------- */
+  function firstCat(o) { var c = o && o.categories; return (c && c[0]) || {}; }
+  function thumbOf(t) { return t ? (t.src || t.url || '') : ''; }
+  function fromLivestream(ls) { // /stream/livestreams and /stream/featured-livestreams
+    var ch = ls.channel || {}, u = ch.user || {};
+    return { slug: ch.slug, name: u.username || ch.slug, title: ls.session_title || '', viewers: ls.viewer_count || ls.viewers || 0,
+      thumb: thumbOf(ls.thumbnail), live: true, url: ch.playback_url || '', category: firstCat(ls).name || '',
+      avatar: u.profilepic || u.profile_pic || '' };
+  }
+  function fromChannel(d, slug) { // /api/v2/channels/{slug}
+    var ls = d.livestream || null, u = d.user || {};
+    return { slug: d.slug || slug, name: u.username || slug, live: !!(ls && (ls.is_live === undefined || ls.is_live)),
+      title: ls ? ls.session_title || '' : '', viewers: ls ? ls.viewer_count || ls.viewers || 0 : 0,
+      thumb: (ls && thumbOf(ls.thumbnail)) || (ls && d.id ? 'https://web.kick.com/api/v1/channels/' + d.id + '/thumbnail.jpeg?height=720' : '') ||
+        (d.banner_image && d.banner_image.url) || '',
+      url: d.playback_url || (ls && ls.playback_url) || '', category: ls ? firstCat(ls).name || '' : '',
+      avatar: u.profile_pic || u.profilepic || '', chatroomId: d.chatroom && d.chatroom.id, channelId: d.id };
+  }
+  function fromSearch(c) { // /api/search channels
+    var u = c.user || {};
+    return { slug: c.slug, name: u.username || c.slug, live: !!(c.isLive || c.is_live), title: '', viewers: 0,
+      thumb: '', url: c.playback_url || '', category: '', avatar: u.profile_pic || u.profilePic || u.profilepic || '' };
+  }
+
+  function fetchChannel(slug, cb) {
+    get('/api/v2/channels/' + encodeURIComponent(slug), function (err, d) {
+      if (err) { info[slug] = info[slug] || { slug: slug, name: slug, err: true }; return cb && cb(err); }
+      info[slug] = fromChannel(d, slug); if (cb) cb(null, info[slug]);
+    });
+  }
+  function livestreams(q, cb) {
+    get('/stream/livestreams/en?limit=24&sort=desc&' + q, function (err, d) {
+      if (err) return cb(err);
+      cb(null, ((d && d.data) || []).map(fromLivestream).filter(function (i) { return i.slug; }), d && !d.next_page_url);
+    });
+  }
+
+  /* ---------- templates ---------- */
+  function small(u) { return u ? u.replace('height=720', 'height=360') : u; } // half-size card thumbnails: less memory
+  function streamCard(listId, i, it, ri) {
+    var live = it.live, thumb = small(it.thumb || '');
+    var status = it.err ? 'Open on kick.com' : live ? (it.category || 'Live') : it.checking ? 'Checking…' : 'Offline';
+    return '<div class="card f" data-act="play" data-list="' + listId + '" data-i="' + i + '"' + (ri != null ? ' data-ri="' + ri + '"' : '') +
+      ' data-slug="' + esc(it.slug) + '" data-key="' + listId + ':' + esc(it.slug) + '">' +
+      '<div class="thumb' + (live ? '' : ' off') + '" style="background-image:' + cssUrl(thumb || it.avatar) + '">' +
+      (live ? '<span class="badge-live">LIVE</span>' + (it.viewers ? '<span class="badge-vc">' + fmt(it.viewers) + ' viewers</span>' : '') :
+        it.checking ? '' : '<span class="badge-off">Offline</span>') +
+      '</div><div class="meta"><div class="av" style="background-image:' + cssUrl(it.avatar) + '"></div><div class="txt">' +
+      '<div class="t1">' + esc(live && it.title ? it.title : it.name) + '</div>' +
+      '<div class="t2">' + esc(it.name) + '</div><div class="t3">' + esc(status) + '</div></div></div></div>';
+  }
+  function catCard(c, ri) {
+    var art = c.banner ? (c.banner.src || c.banner.url) : '';
+    return '<div class="cat f" data-act="cat" data-slug-cat="' + esc(c.slug) + '" data-name="' + esc(c.name) + '"' + (ri != null ? ' data-ri="' + ri + '"' : '') +
+      ' data-key="cat:' + esc(c.slug) + '"><div class="art" style="background-image:' + cssUrl(art) + '">' + (art ? '' : esc(c.name)) + '</div>' +
+      '<div class="t1">' + esc(c.name) + '</div><div class="t2">' + fmt(c.viewers) + ' viewers</div></div>';
+  }
+  function skeletons(n, cls) { var s = ''; for (var i = 0; i < n; i++) s += '<div class="sk ' + cls + '"><div></div></div>'; return s; }
+  function rowBlock(title, rowId, cardsHtml) {
+    var tx = rowTx[rowId] || 0;
+    return '<section class="block row" data-row="' + rowId + '"><div class="section-title">' + esc(title) + '</div>' +
+      '<div class="row-scroll"><div class="row-inner" data-row="' + rowId + '" data-tx="' + tx + '" style="transform:translateX(' + tx + 'px)">' +
+      cardsHtml + '</div></div></section>';
+  }
+  function streamRow(title, listId, items, emptyText) {
+    lists[listId] = items || [];
+    var html = !items ? skeletons(5, 'sk-card') : !items.length ? '<div class="empty">' + esc(emptyText || 'Nothing here right now.') + '</div>' :
+      items.map(function (it, i) { return streamCard(listId, i, it, i); }).join('');
+    return rowBlock(title, listId, html);
+  }
+
+  /* ---------- views ---------- */
+  function favItems() { return favs.map(function (s) { return info[s] || { slug: s, name: s, live: false, checking: true }; }); }
+  function allChecked() { return favs.every(function (s) { return info[s]; }); }
+
+  function renderHome() {
+    var feat = cache.featured, hero = feat && feat[0];
+    lists.hero = hero ? [hero] : [];
+    var h;
+    if (hero) {
+      h = '<section class="block"><div class="hero f" data-act="play" data-list="hero" data-i="0" data-key="hero" data-slug="' + esc(hero.slug) + '">' +
+        '<div class="hero-bg" style="background-image:' + cssUrl(hero.thumb) + '"></div><div class="shade"></div>' +
+        '<div class="hero-txt"><span class="tag">FEATURED · LIVE</span>' +
+        '<div class="hn"><span class="av" style="background-image:' + cssUrl(hero.avatar) + '"></span>' + esc(hero.name) + '</div>' +
+        '<div class="ht">' + esc(hero.title) + '</div>' +
+        '<div class="hm">' + fmt(hero.viewers) + ' viewers' + (hero.category ? ' · ' + esc(hero.category) : '') + '</div>' +
+        '<div class="watch">▶ Watch now</div></div></div></section>';
+    } else {
+      h = '<section class="block"><div class="hero sk"><div></div></div></section>';
+    }
+    if (favs.length) {
+      var lf = favItems().filter(function (i) { return i.live; }).sort(function (a, b) { return b.viewers - a.viewers; });
+      h += streamRow('Live channels you follow', 'livefav', allChecked() || lf.length ? lf : null, 'None of your channels are live right now.');
+    }
+    h += streamRow('Featured on Kick', 'featured', feat ? feat.slice(1) : null);
+    h += streamRow('Popular live now', 'popular', cache.popular || null);
+    var cats = cache.topcats;
+    h += rowBlock('Top categories', 'topcats', !cats ? skeletons(7, 'sk-cat') : cats.map(function (c, i) { return catCard(c, i); }).join(''));
+    return h;
+  }
+
+  function renderFollowing() {
+    var items = favItems().slice().sort(function (a, b) { return (b.live - a.live) || (b.viewers - a.viewers); });
+    lists.following = items;
+    return '<h1>Your channels</h1><div class="sub">Live first · Red removes a channel</div>' +
+      '<div class="grid">' + (items.length ? items.map(function (it, i) { return streamCard('following', i, it); }).join('') :
+        '<div class="empty">No channels yet. Add one below, or sign in and import your follows from Account.</div>') + '</div>' +
+      '<div class="section-title">Add a channel</div>' +
+      '<div class="line"><input id="addInput" class="f" data-act="input" data-key="addInput" type="text" placeholder="Channel name or kick.com link" autocomplete="off">' +
+      '<div class="btn f primary" data-act="add" data-key="addBtn">Add</div></div>';
+  }
+
+  function renderBrowse() {
+    return '<h1>Browse</h1><div class="sub">Categories by viewers</div><div class="grid">' +
+      (browse.items.length ? browse.items.map(function (c) { return catCard(c); }).join('') : skeletons(14, 'sk-cat')) +
+      (browse.items.length && !browse.done ? '<div class="cat f" data-act="morecats" data-key="morecats"><div class="art more">More…</div></div>' : '') +
+      '</div>';
+  }
+  function loadBrowse() {
+    if (browse.busy || browse.done) return;
+    browse.busy = true;
+    get('/api/v1/subcategories?limit=32&page=' + browse.page, function (err, d) {
+      browse.busy = false;
+      if (err) { toast('Could not load categories (' + err.message + ').'); browse.done = true; }
+      else { browse.items = browse.items.concat((d && d.data) || []); browse.done = !(d && d.next_page_url); browse.page++; }
+      if (view === 'browse' && !pl.on) paint();
+    });
+  }
+
+  function renderCategory() {
+    lists.cat = catView.items;
+    return '<h1>' + esc(catView.name) + '</h1><div class="sub">Live now · Back to return</div><div class="grid">' +
+      (catView.items.length ? catView.items.map(function (it, i) { return streamCard('cat', i, it); }).join('') :
+        catView.done ? '<div class="empty">No one is live in this category right now.</div>' : skeletons(8, 'sk-card')) +
+      (catView.items.length && !catView.done ? '<div class="card f" data-act="morestreams" data-key="morestreams"><div class="thumb more">More…</div></div>' : '') +
+      '</div>';
+  }
+  function loadCategory() {
+    var slug = catView.slug;
+    if (catView.busy || catView.done) return;
+    catView.busy = true;
+    livestreams('page=' + catView.page + '&subcategory=' + encodeURIComponent(slug), function (err, items, last) {
+      if (slug !== catView.slug) return;
+      catView.busy = false;
+      if (err) { toast('Could not load streams (' + err.message + ').'); catView.done = true; }
+      else { catView.items = catView.items.concat(items); catView.done = last || !items.length; catView.page++; }
+      if (view === 'category' && !pl.on) paint();
+    });
+  }
+
+  function renderSearch() {
+    var res = lists.search;
+    return '<h1>Search</h1><div class="line">' +
+      '<input id="searchInput" class="f" data-act="input" data-key="searchInput" type="text" placeholder="Search channels" autocomplete="off" value="' + esc(searchQ) + '">' +
+      '<div class="btn f primary" data-act="search" data-key="searchBtn">Search</div></div>' +
+      '<div class="grid">' + (res === undefined ? '<div class="empty">Type a channel name and press OK.</div>' : res === null ? skeletons(8, 'sk-card') :
+        !res.length ? '<div class="empty">No channels found.</div>' : res.map(function (it, i) { return streamCard('search', i, it); }).join('')) + '</div>';
+  }
+  function doSearch() {
+    var inp = $('searchInput'); searchQ = inp ? inp.value.trim() : searchQ;
+    if (!searchQ) { toast('Type something to search for.'); return; }
+    lists.search = null; paint();
+    get('/api/search?searched_word=' + encodeURIComponent(searchQ), function (err, d) {
+      if (err) { toast('Search failed (' + err.message + ').'); lists.search = []; }
+      else lists.search = ((d && d.channels) || []).map(fromSearch).filter(function (i) { return i.slug; })
+        .sort(function (a, b) { return b.live - a.live; });
+      if (view === 'search' && !pl.on) paint();
+      (lists.search || []).forEach(function (it, i) {
+        if (!it.live || i > 11) return;
+        fetchChannel(it.slug, function (e, ch) { if (!e && lists.search && lists.search[i] === it) { lists.search[i] = ch; if (view === 'search' && !pl.on) paint(); } });
+      });
+    });
+  }
+
+  function renderAccount() {
+    return '<h1>Account</h1><div class="sub">Sign in with Kick\'s own page. This app never sees your password.</div>' +
+      '<div class="line"><div class="btn f primary" data-act="signin" data-key="signin">Sign in on kick.com</div>' +
+      '<div class="btn f" data-act="import" data-key="import">Import my follows</div><div class="status" id="acct">' + esc(acctText) + '</div></div>' +
+      '<div class="line"><div class="btn f" data-act="preview" data-key="preview">Live preview on Home: ' + (previewOn() ? 'On' : 'Off') + '</div>' +
+      '<div class="btn f" data-act="web" data-key="web">Open kick.com</div></div>' +
+      '<div class="line"><div class="btn f" data-act="update" data-key="update">Check for updates</div>' +
+      '<div class="status" id="upd">' + esc(updText()) + '</div></div>' +
+      '<div class="help"><b>After signing in:</b> press Home, then open Kick TV again. Your follows are added automatically.<br>' +
+      '<b>Remote:</b> arrows move · OK select · Back return · Green saves a channel · Red removes one<br>' +
+      '<b>While watching:</b> OK shows info · Left/Right change the screen layout (full screen, side-by-side chat, chat over video) · Up/Down or CH+/CH− change channel</div>';
+  }
+
+  /* ---------- updates (handled by the loader installed on the TV) ---------- */
+  function updText() {
+    var v = window.KICKTV_VERSION || window.KICKTV_BUNDLE_VERSION || '';
+    if (window.KICKTV_PENDING) return 'Version ' + v + ' · version ' + window.KICKTV_PENDING + ' downloaded, used next time you open Kick TV';
+    return 'Version ' + v + (window.KICKTV_UPDATES_ON ? ' · updates on' : ' · automatic updates not set up');
+  }
+  function checkUpdates() {
+    if (!window.KICKTV_checkUpdate) { toast('This copy of Kick TV can\'t update itself.'); return; }
+    toast('Checking for updates…');
+    window.KICKTV_checkUpdate(function (st) {
+      toast(st === 'ready' ? 'Update downloaded. Close and reopen Kick TV to use it.' : st === 'none' ? 'You have the latest version.' :
+        st === 'off' ? 'Automatic updates are not set up in this install.' : 'Could not reach the update site. Try again later.');
+      if (view === 'account' && !pl.on) paint();
+    });
+  }
+  document.addEventListener('kicktv-update', function (e) {
+    toast('Kick TV ' + e.detail + ' downloaded. It will be used the next time you open the app.');
+    if (view === 'account' && !pl.on) paint();
+  });
+
+  var renderers = { home: renderHome, following: renderFollowing, browse: renderBrowse, category: renderCategory, search: renderSearch, account: renderAccount };
+
+  // Data arrives in bursts; group repaints so the TV redraws once instead of many times.
+  var paintT = 0;
+  function paint() { if (!paintT) paintT = setTimeout(paintNow, 80); }
+  function paintNow() {
+    clearTimeout(paintT); paintT = 0;
+    var key = focused && focused.getAttribute('data-key');
+    var inRail = focused && $('rail').contains(focused);
+    var inner = $('inner');
+    inner.innerHTML = renderers[view]();
+    setTy(viewTy, true);
+    Array.prototype.forEach.call(document.querySelectorAll('#rail .nav'), function (n) {
+      var nv = n.getAttribute('data-view'); n.classList.toggle('sel', nv === view || (view === 'category' && nv === 'browse'));
+    });
+    if (!touched && view === 'home' && !pl.on) { var hero = inner.querySelector('.hero.f'); if (hero) { setFocus(hero, true); return; } }
+    if (inRail && !wantContent) { if (lastContent && !document.body.contains(lastContent)) lastContent = (key && null) || null; return; }
+    var el = !wantContent && key && inner.querySelector('[data-key="' + key.replace(/"/g, '\\"') + '"]');
+    if (el) { setFocus(el, true); return; }
+    if (wantContent || (focused && !document.body.contains(focused))) {
+      var first = firstIn(inner);
+      if (first) { wantContent = false; setFocus(first, true); } else { wantContent = true; }
+    }
+  }
+  function go(v, push) {
+    if (push) stack.push({ view: view, key: focused && focused.getAttribute('data-key'), rowTx: rowTx, rowIdx: rowIdx, ty: viewTy });
+    else stack = [];
+    stopPreview();
+    view = v; rowTx = {}; rowIdx = {}; viewTy = 0;
+    var inner = $('inner'); inner.classList.remove('fade'); void inner.offsetWidth; inner.classList.add('fade');
+    paintNow();
+    if (v === 'browse' && !browse.items.length) loadBrowse();
+  }
+  function railItem(v) { return document.querySelector('#rail .nav[data-view="' + (v === 'category' ? 'browse' : v) + '"]'); }
+  function firstIn(root) { return root.querySelector('.f'); }
+
+  /* ---------- motion: rows slide, page glides ---------- */
+  var VIEW_W = 1920 - 112 - 72;   // visible content width
+  function setTy(ty, instant) {
+    viewTy = ty; var inner = $('inner');
+    if (instant) inner.classList.add('still');
+    inner.style.transform = 'translateY(' + ty + 'px)';
+    if (instant) { void inner.offsetWidth; inner.classList.remove('still'); }
+  }
+  function vpos(el) { // layout position inside #inner, ignoring in-flight animations
+    var x = 0, y = 0, e = el, inner = $('inner');
+    while (e && e !== inner) {
+      x += e.offsetLeft; y += e.offsetTop;
+      if (e.classList && e.classList.contains('row-inner')) x += +(e.getAttribute('data-tx') || 0);
+      e = e.offsetParent;
+    }
+    return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+  }
+  function slideRow(el) {
+    var rinner = el.parentNode;
+    if (!rinner || !rinner.classList || !rinner.classList.contains('row-inner')) return;
+    var id = rinner.getAttribute('data-row'), max = Math.max(0, rinner.offsetWidth - VIEW_W + 40);
+    var tx = -Math.min(Math.max(0, el.offsetLeft - 14), max);
+    rowTx[id] = tx; rowIdx[id] = +el.getAttribute('data-ri') || 0;
+    rinner.setAttribute('data-tx', tx); rinner.style.transform = 'translateX(' + tx + 'px)';
+  }
+  function glide(el) {
+    var inner = $('inner'), maxUp = -Math.max(0, inner.offsetHeight - 1080 + 60), ty;
+    if (view === 'home') {
+      var block = el.closest ? el.closest('.block') : null;
+      ty = block ? -(block.offsetTop - 40) : viewTy; // first block sits at the top (no offset)
+    } else {
+      var p = vpos(el); ty = viewTy;
+      if (p.y + ty < 150) ty = 150 - p.y;
+      if (p.y + p.h + ty > 1030) ty = 1030 - p.y - p.h;
+    }
+    setTy(Math.max(maxUp, Math.min(0, ty)));
+  }
+
+  /* ---------- focus ---------- */
+  function setFocus(el, quiet) {
+    if (!el) return;
+    if (focused && focused !== el) focused.classList.remove('focused');
+    focused = el; el.classList.add('focused');
+    if (document.activeElement && document.activeElement !== el && document.activeElement.blur) document.activeElement.blur();
+    var inRail = $('rail').contains(el);
+    document.body.classList.toggle('rail-open', inRail);
+    if (inRail) { stopPreview(); return; }
+    lastContent = el;
+    slideRow(el); glide(el);
+    if (el.classList.contains('hero')) schedulePreview(); else stopPreview();
+  }
+  function contentFocusables() {
+    return Array.prototype.filter.call($('inner').querySelectorAll('.f'), function (el) { return el.offsetParent !== null; });
+  }
+  function moveRail(dir) {
+    var items = Array.prototype.slice.call(document.querySelectorAll('#rail .nav')), i = items.indexOf(focused);
+    if (dir === 'up' && i > 0) setFocus(items[i - 1]);
+    else if (dir === 'down' && i < items.length - 1) setFocus(items[i + 1]);
+    else if (dir === 'right') { var back = lastContent && document.body.contains(lastContent) ? lastContent : firstIn($('inner')); if (back) setFocus(back); }
+  }
+  function move(dir) {
+    wantContent = false;
+    if (!focused || !document.body.contains(focused)) { setFocus(firstIn($('inner')) || railItem(view)); return; }
+    if ($('rail').contains(focused)) return moveRail(dir);
+
+    // Inside a sliding row: left/right step through the row; up/down jump between rows, landing where you were.
+    var rinner = focused.parentNode && focused.parentNode.classList.contains('row-inner') ? focused.parentNode : null;
+    if (rinner && (dir === 'left' || dir === 'right')) {
+      var sib = dir === 'left' ? focused.previousElementSibling : focused.nextElementSibling;
+      while (sib && !sib.classList.contains('f')) sib = dir === 'left' ? sib.previousElementSibling : sib.nextElementSibling;
+      if (sib) return setFocus(sib);
+      if (dir === 'left') return setFocus(railItem(view));
+      return;
+    }
+    if (view === 'home' && (dir === 'up' || dir === 'down')) {
+      var blocks = Array.prototype.filter.call($('inner').querySelectorAll('.block'), function (b) { return b.querySelector('.f'); });
+      var cur = focused.closest('.block'), bi = blocks.indexOf(cur), nb = blocks[bi + (dir === 'down' ? 1 : -1)];
+      if (!nb) return;
+      var r = nb.querySelector('.row-inner');
+      if (!r) return setFocus(nb.querySelector('.f'));
+      var cards = Array.prototype.filter.call(r.children, function (c) { return c.classList.contains('f'); });
+      var want = rowIdx[r.getAttribute('data-row')] || 0;
+      return setFocus(cards[Math.min(want, cards.length - 1)]);
+    }
+
+    // Everything else: nearest item in that direction (by layout, so it isn't thrown off by animations).
+    var a = vpos(focused), cx = a.x + a.w / 2, cy = a.y + a.h / 2, best = null, bestScore = Infinity;
+    contentFocusables().forEach(function (el) {
+      if (el === focused) return;
+      var b = vpos(el), ex = b.x + b.w / 2, ey = b.y + b.h / 2, dx = ex - cx, dy = ey - cy, s;
+      if (dir === 'right') { if (b.x < a.x + a.w - 8 || dx <= 0) return; s = dx + Math.abs(dy) * 3; }
+      else if (dir === 'left') { if (b.x + b.w > a.x + 8 || dx >= 0) return; s = -dx + Math.abs(dy) * 3; }
+      else if (dir === 'down') { if (b.y < a.y + a.h - 8 || dy <= 0) return; s = dy + Math.abs(dx) * 0.8; }
+      else { if (b.y + b.h > a.y + 8 || dy >= 0) return; s = -dy + Math.abs(dx) * 0.8; }
+      if (s < bestScore) { bestScore = s; best = el; }
+    });
+    if (best) setFocus(best);
+    else if (dir === 'left') setFocus(railItem(view));
+  }
+
+  /* ---------- featured live preview (muted, starts after resting on it) ---------- */
+  function schedulePreview() {
+    clearTimeout(pv.timer);
+    if (pv.on) return;
+    pv.timer = setTimeout(function () {
+      var hero = lists.hero && lists.hero[0], box = $('preview');
+      if (!previewOn() || document.hidden || !hero || !hero.url || pl.on || !focused || !focused.classList.contains('hero')) return;
+      var v = $('pvideo');
+      v.muted = true;
+      v.onplaying = function () { if (pv.on) { box.classList.add('show'); var h = document.querySelector('.hero'); if (h) h.classList.add('previewing'); } };
+      v.onerror = function () { stopPreview(); };
+      v.src = hero.url; pv.on = true;
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+    }, 1400);
+  }
+  function stopPreview() {
+    clearTimeout(pv.timer);
+    if (!pv.on) return;
+    pv.on = false;
+    $('preview').classList.remove('show');
+    var h = document.querySelector('.hero'); if (h) h.classList.remove('previewing');
+    var v = $('pvideo'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+  }
+
+  /* ---------- actions ---------- */
+  function activate(el) {
+    var a = el.getAttribute('data-act');
+    if (a === 'nav') { wantContent = true; go(el.getAttribute('data-view')); }
+    else if (a === 'play') { var list = lists[el.getAttribute('data-list')] || []; play(list, +el.getAttribute('data-i')); }
+    else if (a === 'cat') { catView = { slug: el.getAttribute('data-slug-cat'), name: el.getAttribute('data-name'), page: 1, items: [], done: false, busy: false }; wantContent = true; go('category', true); loadCategory(); }
+    else if (a === 'morecats') loadBrowse();
+    else if (a === 'morestreams') loadCategory();
+    else if (a === 'input') el.focus();
+    else if (a === 'add') addChannel();
+    else if (a === 'search') doSearch();
+    else if (a === 'signin') signIn();
+    else if (a === 'import') importFollows(false);
+    else if (a === 'web') openWeb('');
+    else if (a === 'update') checkUpdates();
+    else if (a === 'preview') { try { localStorage.setItem('kicktv.preview', previewOn() ? '0' : '1'); } catch (e) {} toast('Live preview ' + (previewOn() ? 'on' : 'off') + '.'); paintNow(); }
+  }
+
+  function toggleSave(slug, name) {
+    if (!slug) return;
+    var i = favs.indexOf(slug), h = loadList(ST.hidden);
+    if (i === -1) {
+      favs.push(slug); saveList(ST.fav, favs);
+      var hi = h.indexOf(slug); if (hi !== -1) { h.splice(hi, 1); saveList(ST.hidden, h); }
+      toast('Saved ' + (name || slug) + ' to your channels.');
+      fetchChannel(slug, function () { if (!pl.on) paint(); });
+    } else removeFav(slug, name);
+    if (!pl.on) paint();
+  }
+  function removeFav(slug, name) {
+    var i = favs.indexOf(slug); if (i === -1) return;
+    favs.splice(i, 1); saveList(ST.fav, favs);
+    var h = loadList(ST.hidden); if (h.indexOf(slug) === -1) { h.push(slug); saveList(ST.hidden, h); }
+    toast('Removed ' + (name || slug) + ' from your channels.');
+  }
+  function addChannel() {
+    var inp = $('addInput'), s = clean(inp && inp.value);
+    if (!s) { toast('Type a channel name first.'); return; }
+    if (inp) inp.value = '';
+    if (favs.indexOf(s) !== -1) { toast(s + ' is already in your channels.'); return; }
+    toggleSave(s, s);
+  }
+  function openWeb(path) { window.location.href = 'https://kick.com/' + (path || ''); }
+
+  /* ---------- sign-in and follows import (uses kick.com's own sign-in saved in this app) ---------- */
+  function signIn() { toast('Opening Kick sign-in. When done, press Home and reopen Kick TV.'); setTimeout(function () { openWeb('login'); }, 1500); }
+  function slugOf(c) { return clean(c.channel_slug || c.slug || (c.channel && c.channel.slug) || c.user_username || (c.user && c.user.username) || ''); }
+  function setAcct(t) { acctText = t; var el = $('acct'); if (el) el.textContent = t; }
+  function importFollows(quiet) {
+    if (!quiet) toast('Importing your follows…');
+    var out = [], pages = 0;
+    (function page(cursor) {
+      get('/api/v2/channels/followed' + (cursor != null ? '?cursor=' + encodeURIComponent(cursor) : ''), function (err, d) {
+        if (!err) {
+          var list = Array.isArray(d) ? d : (d && (d.channels || d.data));
+          if (!Array.isArray(list)) err = new Error('unexpected reply from Kick');
+          else {
+            list.forEach(function (c) { var s = slugOf(c || {}); if (s && out.indexOf(s) === -1) out.push(s); });
+            var next = d && (d.nextCursor != null ? d.nextCursor : d.next_cursor);
+            if (next != null && list.length && ++pages < 20) return page(next);
+          }
+        }
+        if (err) {
+          if (err.status === 401 || err.status === 403) setAcct('Not signed in');
+          if (!quiet) toast(err.status === 401 || err.status === 403 ? 'Not signed in. Choose "Sign in on kick.com", then reopen Kick TV.' : 'Could not import follows (' + err.message + ').');
+          return;
+        }
+        var hidden = loadList(ST.hidden), added = [];
+        out.forEach(function (s) { if (favs.indexOf(s) === -1 && hidden.indexOf(s) === -1) { favs.push(s); added.push(s); } });
+        if (added.length) saveList(ST.fav, favs);
+        setAcct('Signed in · ' + out.length + ' follows');
+        if (!quiet || added.length) toast(added.length ? 'Added ' + added.length + ' followed channel' + (added.length > 1 ? 's' : '') + '.' : 'Your follows are already in your channels.');
+        added.forEach(function (s) { fetchChannel(s, function () { if (!pl.on) paint(); }); });
+        if (!pl.on) paint();
+      }, true);
+    })(null);
+  }
+
+  /* ---------- player ---------- */
+  function play(list, i) {
+    var it = list[i]; if (!it) return;
+    if (it.err) { toast('Opening ' + it.name + ' on kick.com…'); setTimeout(function () { openWeb(it.slug); }, 1200); return; }
+    if (!it.live && !it.checking) { toast(it.name + ' is offline right now.'); return; }
+    pl.list = list; pl.idx = i;
+    if (it.url && it.live) return start(it);
+    toast('Loading ' + it.name + '…');
+    fetchChannel(it.slug, function (err, d) {
+      if (err) { toast('Could not read ' + it.slug + ' (' + err.message + '). Opening kick.com…'); setTimeout(function () { openWeb(it.slug); }, 1200); return; }
+      if (!d.live || !d.url) { toast(d.name + ' is offline right now.'); if (!pl.on) paint(); return; }
+      start(d);
+    });
+  }
+  function barMeta(it) {
+    $('barMeta').textContent = [it.viewers ? fmt(it.viewers) + ' viewers' : '', it.category, favs.indexOf(it.slug) !== -1 ? '★ In your channels' : 'Green: save channel'].filter(Boolean).join('  ·  ');
+  }
+  function start(it) {
+    stopPreview();
+    pl.on = true; pl.item = it;
+    $('app').classList.add('hidden'); $('player').classList.remove('hidden'); $('spinner').classList.remove('hidden');
+    $('barAv').style.backgroundImage = cssUrl(it.avatar);
+    $('barName').textContent = it.name;
+    $('barTitle').textContent = it.title || '';
+    barMeta(it);
+    var v = $('video');
+    v.oncanplay = function () { $('spinner').classList.add('hidden'); };
+    v.onplaying = v.oncanplay;
+    v.onerror = function () { var s = it.slug; stopPlayer(); toast('This TV could not play the stream. Opening kick.com…'); setTimeout(function () { openWeb(s); }, 1500); };
+    v.src = it.url;
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+    showBar();
+    applyLayout(); if (pl.layout !== 'full') openChat(it);
+  }
+  function showBar() { $('bar').classList.add('show'); clearTimeout(pl.barT); pl.barT = setTimeout(function () { $('bar').classList.remove('show'); }, 6000); }
+  function stopPlayer() {
+    closeChat();
+    var v = $('video'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+    pl.on = false;
+    $('player').classList.add('hidden'); $('app').classList.remove('hidden');
+    paintNow();
+  }
+  function switchChannel(step) {
+    var n = pl.list.length; if (n < 2) return;
+    for (var k = 1; k < n; k++) {
+      var j = (pl.idx + step * k + n * k) % n, it = pl.list[j];
+      if (it && (it.live || it.checking)) {
+        closeChat(); var v = $('video'); try { v.pause(); } catch (e) {}
+        pl.idx = j; play(pl.list, j); return;
+      }
+    }
+    toast('No other live channels in this list.');
+  }
+  // Screen layouts: full screen · video + chat side by side · chat over the video. Your choice is remembered.
+  function applyLayout() {
+    var p = $('player');
+    LAYOUTS.forEach(function (l) { p.classList.toggle('mode-' + l, pl.layout === l); });
+  }
+  function setLayout(step) {
+    var hadChat = pl.layout !== 'full';
+    pl.layout = LAYOUTS[(LAYOUTS.indexOf(pl.layout) + step + LAYOUTS.length) % LAYOUTS.length];
+    try { localStorage.setItem('kicktv.layout', pl.layout); } catch (e) {}
+    applyLayout();
+    var wantChat = pl.layout !== 'full';
+    if (wantChat && !hadChat && pl.item) openChat(pl.item); else if (!wantChat) closeChat();
+    toast(LAYOUT_NAMES[pl.layout]);
+  }
+
+  /* ---------- chat (read-only) ---------- */
+  function chatLine(html, sys) {
+    var log = $('chatlog'), d = document.createElement('div');
+    d.className = 'msg' + (sys ? ' sys' : ''); d.innerHTML = html; log.appendChild(d);
+    while (log.children.length > 60) log.removeChild(log.firstChild);
+  }
+  function closeChat() { if (pl.ws) { var w = pl.ws; pl.ws = null; try { w.close(); } catch (e) {} } }
+  function openChat(it) {
+    closeChat(); $('chatlog').innerHTML = ''; chatLine('Connecting to chat…', true);
+    var connect = function (room, conf) {
+      var ws; try { ws = new WebSocket(chatUrl(conf)); } catch (e) { chatLine('Chat is not available on this TV.', true); return; }
+      pl.ws = ws;
+      ws.onmessage = function (ev) {
+        if (pl.ws !== ws) return;
+        var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.event === 'pusher:connection_established') ws.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth: '', channel: 'chatrooms.' + room + '.v2' } }));
+        else if (m.event === 'pusher_internal:subscription_succeeded') chatLine('Connected. Messages appear as they arrive.', true);
+        else if (m.event === 'pusher:ping') ws.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
+        else if (m.event === 'App\\Events\\ChatMessageEvent') {
+          var d; try { d = typeof m.data === 'string' ? JSON.parse(m.data) : m.data; } catch (e) { return; }
+          var s = d.sender || {}, color = (s.identity && s.identity.color) || '#53fc18';
+          if (!/^#[0-9a-fA-F]{3,8}$/.test(color)) color = '#53fc18';
+          var text = esc(d.content).replace(/\[emote:(\d+):([^\]]*)\]/g, function (x, id, name) {
+            return '<img src="https://files.kick.com/emotes/' + id + '/fullsize" alt="' + name + '">';
+          });
+          chatLine('<b style="color:' + color + '">' + esc(s.username || '?') + '</b>' + text);
+        }
+      };
+      ws.onerror = function () { if (pl.ws === ws) chatLine('Chat could not connect.', true); };
+      ws.onclose = function (ev) {
+        if (pl.ws !== ws) return;
+        pl.ws = null;
+        if (ev && ev.code >= 4000 && ev.code < 4100) chatLine('Kick\'s chat service refused the connection (code ' + ev.code + '). Kick has changed how chat connects, so chat needs an app update.', true);
+        else chatLine('Chat disconnected.', true);
+      };
+    };
+    var withRoom = function (room, channelId) {
+      chatSettings(channelId, function (conf) { if (pl.item === it && pl.layout !== 'full') connect(room, conf); });
+    };
+    if (it.chatroomId && it.channelId) return withRoom(it.chatroomId, it.channelId);
+    fetchChannel(it.slug, function (err, d) {
+      if (pl.item !== it) return;
+      if (err || !d.chatroomId) { chatLine('Chat is not available for this channel.', true); return; }
+      it.chatroomId = d.chatroomId; it.channelId = d.channelId; withRoom(d.chatroomId, d.channelId);
+    });
+  }
+
+  /* ---------- keys ---------- */
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode, ae = document.activeElement;
+    touched = true;
+
+    if (pl.on) {
+      if (k === KEY.BACK || k === KEY.ESC || k === KEY.STOP) { e.preventDefault(); stopPlayer(); }
+      else if (k === KEY.ENTER) { if ($('bar').classList.contains('show')) $('bar').classList.remove('show'); else showBar(); }
+      else if (k === KEY.PLAYPAUSE || k === KEY.PLAY || k === KEY.PAUSE) { var v = $('video'); if (v.paused) v.play(); else v.pause(); showBar(); }
+      else if (k === KEY.RIGHT) setLayout(1);
+      else if (k === KEY.LEFT) setLayout(-1);
+      else if (k === KEY.UP || k === KEY.CH_UP) switchChannel(-1);
+      else if (k === KEY.DOWN || k === KEY.CH_DOWN) switchChannel(1);
+      else if (k === KEY.GREEN && pl.item) { toggleSave(pl.item.slug, pl.item.name); barMeta(pl.item); showBar(); }
+      else showBar();
+      return;
+    }
+
+    // Typing in a text box: let the TV keyboard work; OK/Done submits, Up/Down leave the box.
+    if (ae && ae.tagName === 'INPUT') {
+      if (k === KEY.ENTER || k === KEY.DONE) { e.preventDefault(); ae.blur(); if (ae.id === 'addInput') addChannel(); else if (ae.id === 'searchInput') doSearch(); return; }
+      if (k === KEY.CANCEL || k === KEY.BACK || k === KEY.ESC) { e.preventDefault(); ae.blur(); return; }
+      if (k === KEY.UP || k === KEY.DOWN) { ae.blur(); } else return;
+    }
+
+    if (k === KEY.RIGHT) { e.preventDefault(); move('right'); }
+    else if (k === KEY.LEFT) { e.preventDefault(); move('left'); }
+    else if (k === KEY.DOWN) { e.preventDefault(); move('down'); }
+    else if (k === KEY.UP) { e.preventDefault(); move('up'); }
+    else if (k === KEY.ENTER) { if (focused) activate(focused); }
+    else if ((k === KEY.RED || k === KEY.GREEN) && focused && focused.getAttribute('data-slug')) {
+      var slug = focused.getAttribute('data-slug'), list = lists[focused.getAttribute('data-list')] || [], it = list[+focused.getAttribute('data-i')] || {};
+      if (k === KEY.GREEN) toggleSave(slug, it.name);
+      else if (favs.indexOf(slug) !== -1) { removeFav(slug, it.name); paintNow(); }
+    }
+    else if (k === KEY.BACK || k === KEY.ESC) {
+      e.preventDefault();
+      if ($('rail').contains(focused)) { moveRail('right'); return; }
+      if (stack.length) {
+        var prev = stack.pop(); stopPreview();
+        view = prev.view; rowTx = prev.rowTx; rowIdx = prev.rowIdx; viewTy = prev.ty; paintNow();
+        var el = prev.key && document.querySelector('[data-key="' + prev.key + '"]'); setFocus(el || firstIn($('inner')));
+      }
+      else if (view !== 'home') { wantContent = true; go('home'); }
+      else { try { tizen.application.getCurrentApplication().exit(); } catch (err) {} }
+    }
+  });
+
+  /* ---------- data loading ---------- */
+  function homeChanged() { if (view === 'home' && !pl.on) paint(); }
+  function loadHomeData() {
+    get('/stream/featured-livestreams/en', function (err, d) {
+      cache.featured = err ? [] : ((d && d.data) || []).map(fromLivestream).filter(function (i) { return i.slug; });
+      homeChanged();
+    });
+    livestreams('page=1', function (err, items) { cache.popular = err ? [] : items; homeChanged(); });
+    get('/api/v1/categories/top', function (err, d) { cache.topcats = err ? [] : (Array.isArray(d) ? d : (d && d.data) || []); homeChanged(); });
+  }
+  function refreshFavs() {
+    favs.forEach(function (s) { fetchChannel(s, function () { if (!pl.on && (view === 'home' || view === 'following')) paint(); }); });
+  }
+
+  paintNow();
+  loadHomeData();
+  refreshFavs();
+  importFollows(true);
+  // Refresh every 2 minutes, but never while the featured preview is playing (a repaint would interrupt it).
+  setInterval(function () { if (!document.hidden && !pl.on && !pv.on) { loadHomeData(); refreshFavs(); } }, 120000);
+  // When you leave the app (Home button, another app), stop the preview and any video work.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { stopPreview(); if (pl.on) { try { $('video').pause(); } catch (e) {} } }
+    else if (pl.on) { try { $('video').play(); } catch (e) {} }
+  });
+})();

@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Build Kick TV.
+
+  python3 build.py                 build with the update site from site.txt (if any)
+  python3 build.py --url URL       set the update site (saved to site.txt)
+
+Output:
+  build/tv/        the app installed on the TV  -> KickTV.wgt (zip of this folder)
+  build/web/       files for the update website (version.json, app.bundle.js, index.html)
+  docs/            same files; GitHub Pages publishes this folder
+
+The version number comes from VERSION. Raise it for every update you publish:
+the TV only takes versions newer than the one it has.
+"""
+import json, os, re, shutil, sys, zipfile
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+P = lambda *a: os.path.join(ROOT, *a)
+
+def read(*a):
+    with open(P(*a), encoding='utf-8') as f:
+        return f.read()
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+def main():
+    args = sys.argv[1:]
+    if '--url' in args:
+        url = args[args.index('--url') + 1].strip()
+        if not url.endswith('/'):
+            url += '/'
+        if not url.startswith('https://'):
+            sys.exit('The update site must start with https://')
+        write(P('site.txt'), url + '\n')
+    url = read('site.txt').strip() if os.path.exists(P('site.txt')) else '__UPDATE_URL__'
+    version = read('VERSION').strip()
+    if not re.fullmatch(r'\d+\.\d+\.\d+', version):
+        sys.exit('VERSION must look like 3.0.0')
+
+    css, html, js = read('src', 'style.css'), read('src', 'app.html'), read('src', 'app.js')
+    bundle = (
+        '/*KICKTV-BUNDLE %s*/\n' % version +
+        '(function () {\n'
+        '  var st = document.createElement("style"); st.textContent = %s; document.head.appendChild(st);\n' % json.dumps(css) +
+        '  document.getElementById("root").innerHTML = %s;\n' % json.dumps(html) +
+        '  window.KICKTV_BUNDLE_VERSION = %s;\n' % json.dumps(version) +
+        '})();\n' + js + '\nwindow.KICKTV_STARTED = true;\n'
+    )
+
+    shutil.rmtree(P('build'), ignore_errors=True)
+
+    # --- the TV app (shell + built-in copy) ---
+    tv = P('build', 'tv')
+    write(os.path.join(tv, 'app.bundle.js'), bundle)
+    write(os.path.join(tv, 'boot.js'), read('shell', 'boot.js').replace('__UPDATE_URL__', url).replace('__VERSION__', version))
+    write(os.path.join(tv, 'index.html'), read('shell', 'index.html'))
+    write(os.path.join(tv, 'config.xml'), re.sub(r'version="[\d.]+"', 'version="%s"' % version, read('src', 'config.xml'), count=1))
+    shutil.copy(P('src', 'icon.png'), os.path.join(tv, 'icon.png'))
+    wgt = P('KickTV.wgt')
+    with zipfile.ZipFile(wgt, 'w', zipfile.ZIP_DEFLATED) as z:
+        for name in ['config.xml', 'index.html', 'boot.js', 'app.bundle.js', 'icon.png']:
+            z.write(os.path.join(tv, name), name)
+
+    # --- the update website ---
+    web = P('build', 'web')
+    write(os.path.join(web, 'app.bundle.js'), bundle)
+    write(os.path.join(web, 'version.json'), json.dumps({'version': version}) + '\n')
+    write(os.path.join(web, 'index.html'),
+          '<!doctype html><meta charset="utf-8"><title>Kick TV updates</title>'
+          '<p>Update files for a personal Kick TV app. Current version: %s</p>\n' % version)
+    write(os.path.join(web, '.nojekyll'), '')
+
+    # GitHub Pages serves the update site from the docs/ folder of the repository
+    shutil.rmtree(P('docs'), ignore_errors=True)
+    shutil.copytree(web, P('docs'))
+
+    print('Built version', version)
+    print('  TV app:      KickTV.wgt')
+    print('  update site: build/web/  ->', url if '__' not in url else '(not set yet: python3 build.py --url https://NAME.github.io/kick-tv/)')
+
+if __name__ == '__main__':
+    main()
