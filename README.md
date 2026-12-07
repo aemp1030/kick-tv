@@ -3,7 +3,8 @@
 A free, unofficial Kick app for Samsung smart TVs (Tizen). Kick has official apps for Fire TV, Google TV and
 Apple TV, but not yet for Samsung, so this fills the gap until it does.
 
-> **Not affiliated with, endorsed by, or supported by Kick.** "Kick" and the Kick logo are trademarks of their owner.
+> **Not affiliated with, endorsed by, or supported by Kick.** "Kick" is a trademark of its owner; this app uses its own
+> original logo and icons.
 > This app reads Kick's public website data (not an official API), so it can stop working if Kick changes things.
 > For personal use, at your own risk.
 
@@ -97,4 +98,4 @@ the remote.
 
 ## License
 
-The code is under the [MIT License](LICENSE). Kick's name and logo are not covered by it; they belong to their owner.
+The code, logo and icons are under the [MIT License](LICENSE). The name "Kick" belongs to its owner and is not covered by it.
