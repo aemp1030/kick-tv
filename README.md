@@ -17,8 +17,8 @@ Apple TV, but not yet for Samsung, so this fills the gap until it does.
 - **Live previews** (computers only for now): rest on a live tile and a silent preview plays in that tile.
 - **Browse and search:** all categories by viewers, who's live in each, and channel search.
 - **Your channels:** save any channel (Green button) and see who's live first. Optional import of your Kick follows.
-- **Player:** full-screen video through the TV's own player (Samsung AVPlay), with a quality menu
-  (Auto, 1080p60, 720p60, 480p, 360p, 160p) that remembers your choice.
+- **Player:** video through the TV's own player (Samsung AVPlay), live chat (read-only) beside or over the video,
+  a quality menu (Auto, 1080p60 … 160p) and an experimental Lowest-latency mode (~2–5 s behind live).
 - **Always live:** starts close to real time and catches back up after buffering. No rewinding.
 - **Light on the TV:** small pictures that load as you go, simple animations, and nothing running in the background.
 - **Updates itself:** new versions download in the background and apply the next time you open the app.
@@ -47,7 +47,8 @@ Step-by-step instructions, written for people new to this: **[INSTALL.md](INSTAL
 | Menus | Arrows / OK / Back | Move, select, go back (Back on Home closes the app) |
 | Menus | Left | Opens the side menu: Home, Following, Browse, Search, Account |
 | Any channel | Green / Red | Save / remove it from your channels |
-| Watching | OK | Settings: quality, save channel |
+| Watching | OK | Settings: quality, layout, latency, save channel |
+| Watching | Left / Right | Switch layout: full screen, chat beside video, chat over video |
 | Watching | CH+ / CH− | Next / previous live channel in that row |
 | Watching | Play/Pause | Pause; press again to jump back to live |
 
@@ -93,6 +94,11 @@ enable GitHub Pages on your fork (branch `main`, folder `/docs`), then run
 
 To try it on a computer, open `build/tv/index.html` in Chrome after building: arrow keys, Enter and Escape act as
 the remote.
+
+## Third-party code
+
+`vendor/hls.light.min.js` is [hls.js](https://github.com/video-dev/hls.js) 1.6.19 (Apache License 2.0, see
+`vendor/HLSJS-LICENSE`), used only by the Lowest-latency setting.
 
 ## License
 

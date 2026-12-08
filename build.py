@@ -43,6 +43,7 @@ def main():
     css, html, js = read('src', 'style.css'), read('src', 'app.html'), read('src', 'app.js')
     bundle = (
         '/*KICKTV-BUNDLE %s*/\n' % version +
+        'window.KICKTV_SITE = window.KICKTV_SITE || %s;\n' % json.dumps(url if url.startswith('https://') else '') +
         '(function () {\n'
         '  var st = document.createElement("style"); st.textContent = %s; document.head.appendChild(st);\n' % json.dumps(css) +
         '  document.getElementById("root").innerHTML = %s;\n' % json.dumps(html) +
@@ -67,9 +68,10 @@ def main():
         sys.exit('config.xml check failed')
     write(os.path.join(tv, 'config.xml'), cfg)
     shutil.copy(P('src', 'icon.png'), os.path.join(tv, 'icon.png'))
+    shutil.copy(P('vendor', 'hls.light.min.js'), os.path.join(tv, 'hls.light.min.js'))   # Lowest-latency player
     wgt = P('KickTV.wgt')
     with zipfile.ZipFile(wgt, 'w', zipfile.ZIP_DEFLATED) as z:
-        for name in ['config.xml', 'index.html', 'boot.js', 'app.bundle.js', 'icon.png']:
+        for name in ['config.xml', 'index.html', 'boot.js', 'app.bundle.js', 'icon.png', 'hls.light.min.js']:
             z.write(os.path.join(tv, name), name)
 
     # --- the update website ---
@@ -80,6 +82,7 @@ def main():
           '<!doctype html><meta charset="utf-8"><title>Kick TV updates</title>'
           '<p>Update files for a personal Kick TV app. Current version: %s</p>\n' % version)
     write(os.path.join(web, '.nojekyll'), '')
+    shutil.copy(P('vendor', 'hls.light.min.js'), os.path.join(web, 'hls.light.min.js'))
 
     # GitHub Pages serves the update site from the docs/ folder of the repository
     shutil.rmtree(P('docs'), ignore_errors=True)

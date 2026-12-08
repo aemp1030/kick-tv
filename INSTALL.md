@@ -51,9 +51,13 @@ The menu on the left shows only icons; move **Left** into it and it slides open 
 - **Search:** highlight the box, press OK, type a channel name, press OK again.
 - **Following:** your saved channels (live first) and a box to add one by name or kick.com link.
 - **Green** on any channel saves it to your channels. **Red** removes it.
-- **While watching:** **OK opens Settings**: Quality (Auto, 1080p60, 720p60, 480p, 360p, 160p; your choice is
-  remembered for every stream) and Save/Remove channel. CH+/CH− switch to the next live channel in the row you came
-  from · Green saves the channel · Back returns.
+- **While watching:** **OK opens Settings**: Quality (Auto, 1080p60, 720p60, 480p, 360p, 160p; remembered),
+  Screen layout, Latency, a "Behind live" readout, and Save/Remove channel. **Left/Right** switch the layout:
+  **Full screen** → **Video + chat side by side** → **Chat over the video** (remembered; chat is read-only) ·
+  CH+/CH− switch to the next live channel in the row you came from · Back returns.
+- **Latency:** **Standard** plays through the TV's own player with the smallest buffer it accepts.
+  **Lowest (experimental)** uses a web player tuned to stay ~2–5 seconds behind live, speeding up slightly to catch
+  up; if it can't play on your TV, the app switches back to Standard by itself.
 - **Always live:** streams start about 3 seconds behind real time. If buffering makes it fall more than ~10 seconds
   behind, it jumps back to live ("Caught up to live"). Play/Pause pauses; pressing it again returns to live
   (there's no rewinding).

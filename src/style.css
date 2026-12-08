@@ -152,3 +152,20 @@ html.av-on #video{display:none}
 .meta .av{margin-right:12px}
 .line>*{margin-right:20px}
 #barAv{margin-right:26px}
+
+/* chat layouts: side by side (video shrinks) or over the video */
+#player.mode-side #video{width:1440px;height:810px;top:135px}
+#player.mode-side .spinner{left:720px}
+#player.mode-side .bar,#player.mode-overlay .bar{right:480px}
+.chat{position:absolute;right:0;top:0;bottom:0;width:480px;background:#111517;border-left:2px solid #1d2427;display:flex;flex-direction:column;
+  transform:translateX(480px);transition:transform .25s ease-out}
+#player.mode-side .chat,#player.mode-overlay .chat{transform:none}
+#player.mode-overlay .chat{background:rgba(0,0,0,.45);border-left:0}
+#player.mode-overlay .chat-head{border-bottom:0;color:#e6ecef}
+#player.mode-overlay .msg{text-shadow:0 0 3px #000,0 0 3px #000}
+.chat-head{font-size:26px;font-weight:700;padding:26px 24px;border-bottom:2px solid #1d2427}
+.chatlog{flex:1;overflow:hidden;padding:12px 24px;display:flex;flex-direction:column;justify-content:flex-end}
+.msg{font-size:22px;line-height:32px;margin:3px 0;word-wrap:break-word}
+.msg b{margin-right:6px}
+.msg.sys{color:#9aa3a8;font-style:italic}
+.msg img{height:30px;vertical-align:middle}

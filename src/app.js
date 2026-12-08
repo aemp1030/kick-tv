@@ -1,6 +1,6 @@
 /* Kick TV — unofficial personal-use Kick app for Samsung Tizen TVs.
    Slim side menu that opens on focus, sliding rows, live preview on the featured stream,
-   categories, search, and a full-screen player. Uses Kick's public (unofficial)
+   categories, search, and a full-screen player with optional live chat. Uses Kick's public (unofficial)
    web endpoints; if a stream can't be read or played, it falls back to opening kick.com. */
 (function () {
   'use strict';
@@ -32,7 +32,10 @@
   var catView = { slug: '', name: '', page: 1, items: [], done: false, busy: false };
   var touched = false, wantContent = false;
   var rowTx = {}, rowIdx = {}, viewTy = 0;   // row slide positions, remembered card per row, page offset
-  var pl = { on: false, list: [], idx: -1, item: null, barT: 0 };
+  var LAYOUTS = ['full', 'side', 'overlay'];
+  var LAYOUT_NAMES = { full: 'Full screen', side: 'Video + chat side by side', overlay: 'Full screen with chat over the video' };
+  var pl = { on: false, list: [], idx: -1, item: null, ws: null, barT: 0,
+    layout: (function () { try { var l = localStorage.getItem('kicktv.layout'); return LAYOUTS.indexOf(l) !== -1 ? l : 'full'; } catch (e) { return 'full'; } })() };
   var pv = { timer: 0, on: false };          // featured live preview
   function previewOn() { try { return localStorage.getItem('kicktv.preview') !== '0'; } catch (e) { return true; } }
 
@@ -91,7 +94,7 @@
       thumb: (ls && thumbOf(ls.thumbnail)) || (ls && d.id ? 'https://web.kick.com/api/v1/channels/' + d.id + '/thumbnail.jpeg?height=720' : '') ||
         (d.banner_image && d.banner_image.url) || '',
       url: d.playback_url || (ls && ls.playback_url) || '', category: ls ? firstCat(ls).name || '' : '',
-      avatar: u.profile_pic || u.profilepic || '' };
+      avatar: u.profile_pic || u.profilepic || '', chatroomId: d.chatroom && d.chatroom.id, channelId: d.id };
   }
   function fromSearch(c) { // /api/search channels
     var u = c.user || {};
@@ -275,7 +278,7 @@
       '<div class="status" id="upd">' + esc(updText()) + '</div></div>' +
       '<div class="help"><b>After signing in:</b> press Home, then open Kick TV again. Your follows are added automatically.<br>' +
       '<b>Remote:</b> arrows move · OK select · Back return · Green saves a channel · Red removes one<br>' +
-      '<b>While watching:</b> OK opens settings (quality, save channel) · Play/Pause pauses, again returns to live · CH+/CH− change channel</div>';
+      '<b>While watching:</b> OK opens settings (quality, layout, latency) · Left/Right change the layout (chat on/off) · Play/Pause pauses, again returns to live · CH+/CH− change channel</div>';
   }
 
   /* ---------- updates (handled by the loader installed on the TV) ---------- */
@@ -596,6 +599,7 @@
     if (want === 'auto') { setSource(it.url); loadVariants(it); }
     else loadVariants(it, function (list) { var vv = pickVariant(list, want); setSource(vv ? vv.url : it.url); barMeta(it); });
     showBar();
+    applyLayout(); if (pl.layout !== 'full') openChat(it);
   }
   // Point the TV's video player at a stream address. The full playlist (Auto) lets the TV adapt;
   // a single quality's playlist pins that quality. A fixed quality that fails falls back to Auto once.
@@ -605,15 +609,37 @@
      without AVPlay) use the page's <video> element. */
   var vid = { paused: false, token: 0 };
   function useAV() { return !!(window.webapis && webapis.avplay); }
+  // Latency: 'standard' plays through Samsung's player; 'lowest' uses hls.js on the page's video element,
+  // tuned to sit ~1 chunk (~2 s) behind live. If 'lowest' can't play on this TV, it falls back to standard.
+  function latencyPref() { try { return localStorage.getItem('kicktv.latency') || 'standard'; } catch (e) { return 'standard'; } }
+  function pickMode() {
+    if (latencyPref() === 'lowest' && !vid.hlsFailed && window.Hls && Hls.isSupported()) return 'hls';
+    return useAV() ? 'av' : 'html';
+  }
+  function isAV() { return vid.mode === 'av'; }
+  // hls.js (light build) is loaded only when Lowest latency is chosen: from the app itself, else the update site.
+  function ensureHls(cb) {
+    if (window.Hls) return cb();
+    var srcs = ['hls.light.min.js', (window.KICKTV_SITE || '') + 'hls.light.min.js'], i = 0;
+    (function next() {
+      if (i >= srcs.length) return cb();
+      var sc = document.createElement('script'); sc.src = srcs[i++];
+      sc.onload = function () { window.Hls ? cb() : next(); }; sc.onerror = next;
+      document.head.appendChild(sc);
+    })();
+  }
   if (!window.webapis) { // older installs don't load Samsung's helper script themselves
     try { var ws = document.createElement('script'); ws.src = '$WEBAPIS/webapis/webapis.js'; document.head.appendChild(ws); } catch (e) {}
   }
-  function videoRect() { return [0, 0, 1920, 1080]; }
+  function videoRect() { return pl.layout === 'side' ? [0, 135, 1440, 810] : [0, 0, 1920, 1080]; }
+  function vRect() { if (isAV() && pl.on) { var r = videoRect(); try { webapis.avplay.setDisplayRect(r[0], r[1], r[2], r[3]); } catch (e) {} } }
   function vStart(src, h) { // h: { playing, waiting, error }; callbacks from an older stream are ignored
     var t = ++vid.token, ok = function (f) { return function (e) { if (t === vid.token) f(e); }; };
     var playing = ok(h.playing), waiting = ok(h.waiting), error = ok(h.error);
     vid.paused = false;
-    if (useAV()) {
+    dropHls();
+    vid.mode = pickMode();
+    if (vid.mode === 'av') {
       var av = webapis.avplay;
       try { av.stop(); } catch (e) {} try { av.close(); } catch (e) {}
       document.documentElement.classList.add('av-on');
@@ -624,9 +650,8 @@
         // play-position ticks (several per second while video plays) also count as "playing".
         av.setListener({ onbufferingstart: waiting, onbufferingcomplete: playing, oncurrentplaytime: playing, onerror: error,
           onstreamcompleted: function () { error('ended'); } });
-        // Hold only a few seconds of video before starting (Samsung's default buffer is large).
-        try { av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', 4); } catch (e) {}
-        try { av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', 4); } catch (e) {}
+        // Hold as little video as the TV accepts before starting/resuming (Samsung's default buffer is large).
+        setSmallBuffer(av, 'PLAYER_BUFFER_FOR_PLAY'); setSmallBuffer(av, 'PLAYER_BUFFER_FOR_RESUME');
         av.prepareAsync(function () {
           if (t !== vid.token) return;
           var go = function () { if (t !== vid.token) return; try { av.play(); playing(); } catch (e) { error(e); } };
@@ -638,13 +663,30 @@
       } catch (e) { error(e); }
       return;
     }
+    document.documentElement.classList.remove('av-on');
     var v = $('video');
     v.oncanplay = v.onplaying = playing; v.onwaiting = waiting; v.onerror = error;
+    if (vid.mode === 'hls') {
+      var hl = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 1, liveMaxLatencyDurationCount: 3,
+        maxLiveSyncPlaybackRate: 1.25, maxBufferLength: 4, backBufferLength: 4, startFragPrefetch: true });
+      vid.hls = hl;
+      hl.on(Hls.Events.ERROR, function (ev, d) { if (d && d.fatal) error(d.details || d.type); });
+      hl.on(Hls.Events.MANIFEST_PARSED, function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+      hl.loadSource(src); hl.attachMedia(v);
+      return;
+    }
     v.src = src;
     var p = v.play(); if (p && p.catch) p.catch(function () {});
   }
+  function setSmallBuffer(av, which) {
+    var sizes = [1, 2, 3, 4];
+    for (var i = 0; i < sizes.length; i++) {
+      try { av.setBufferingParam(which, 'PLAYER_BUFFER_SIZE_IN_SECOND', sizes[i]); return; } catch (e) {}
+    }
+  }
+  function dropHls() { if (vid.hls) { try { vid.hls.destroy(); } catch (e) {} vid.hls = null; } }
   // How much video the stream currently offers (seconds), and how far behind its newest point we are.
-  var LIVE_MARGIN_AV = 8;
+  var LIVE_MARGIN_AV = 3;
   function avWindow() { try { var d = webapis.avplay.getDuration(); return d > 0 && isFinite(d) ? d / 1000 : 0; } catch (e) { return 0; } }
   function avBehind() {
     var d = avWindow(); if (!d) return -1;
@@ -653,12 +695,13 @@
   function vStop() {
     vid.token++; vid.paused = false;
     document.documentElement.classList.remove('av-on');
-    if (useAV()) { try { webapis.avplay.stop(); } catch (e) {} try { webapis.avplay.close(); } catch (e) {} return; }
+    if (isAV()) { try { webapis.avplay.stop(); } catch (e) {} try { webapis.avplay.close(); } catch (e) {} return; }
+    dropHls();
     var v = $('video'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
   }
   function vPause() {
     vid.paused = true;
-    if (useAV()) { try { webapis.avplay.pause(); } catch (e) {} } else { try { $('video').pause(); } catch (e) {} }
+    if (isAV()) { try { webapis.avplay.pause(); } catch (e) {} } else { try { $('video').pause(); } catch (e) {} }
   }
 
   // Play a stream address. The full playlist (Auto) lets the player adapt; a single quality's playlist pins it.
@@ -673,6 +716,7 @@
       waiting: function () { if (!pl.waitSince) pl.waitSince = Date.now(); $('spinner').classList.remove('hidden'); },
       error: function () {
         if (pl.item !== it) return;
+        if (vid.mode === 'hls') { vid.hlsFailed = true; toast('Lowest latency doesn\'t work on this TV. Using Standard.'); setSource(src); return; }
         if (src !== it.url) { toast('That quality would not play. Switching to Auto.'); pl.quality = 'auto'; barMeta(it); setSource(it.url); return; }
         var s = it.slug; stopPlayer(); toast('This TV could not play the stream. Opening kick.com…'); setTimeout(function () { openWeb(s); }, 1500);
       }
@@ -689,10 +733,18 @@
     return 0;
   }
   function goLive(why) {
-    if (useAV() && !vid.paused && avBehind() >= 0) {
+    if (vid.mode === 'hls' && vid.hls) {
+      var hv = $('video'), lp = vid.hls.liveSyncPosition;
+      vid.paused = false; pl.waitSince = 0;
+      if (lp) { try { hv.currentTime = lp; } catch (e) {} }
+      var hp = hv.play(); if (hp && hp.catch) hp.catch(function () {});
+      if (why) toast(why);
+      return;
+    }
+    if (isAV() && !vid.paused && avBehind() >= 0) {
       try { webapis.avplay.seekTo((avWindow() - LIVE_MARGIN_AV) * 1000); pl.waitSince = 0; if (why) toast(why); return; } catch (e) {}
     }
-    var v = $('video'), end = useAV() ? 0 : liveEnd(v);
+    var v = $('video'), end = isAV() ? 0 : liveEnd(v);
     if (end) {
       vid.paused = false; pl.waitSince = 0;
       try { v.currentTime = Math.max(0, end - LIVE_MARGIN); } catch (e) {}
@@ -705,9 +757,13 @@
     var v = $('video'), first = true;
     pl.liveT = setInterval(function () {
       if (!pl.on || vid.paused || document.hidden) return;
-      if (useAV()) {
+      if (vid.mode === 'hls') {   // hls.js speeds up slightly to catch up; only stalls need help here
+        if (pl.waitSince && Date.now() - pl.waitSince > 8000) goLive('Reconnecting to live…');
+        return;
+      }
+      if (isAV()) {
         var b = avBehind();
-        if (b > 20 && Date.now() - (pl.lastCatch || 0) > 60000) { pl.lastCatch = Date.now(); goLive('Caught up to live.'); }
+        if (b > 10 && Date.now() - (pl.lastCatch || 0) > 30000) { pl.lastCatch = Date.now(); goLive('Caught up to live.'); }
         else if (pl.waitSince && Date.now() - pl.waitSince > 8000) goLive('Reconnecting to live…');
         return;
       }
@@ -777,6 +833,14 @@
   var menu = { open: false, level: 'main', idx: 0 };
   function menuItems() {
     var it = pl.item || {};
+    if (menu.level === 'latency') {
+      return [
+        { label: 'Standard (TV player, steadiest)', check: latencyPref() !== 'lowest', go: function () { setLatency('standard'); } },
+        { label: 'Lowest (experimental, ~2-5 s)', check: latencyPref() === 'lowest', go: function () { setLatency('lowest'); } }];
+    }
+    if (menu.level === 'layout') {
+      return LAYOUTS.map(function (l) { return { label: LAYOUT_SHORT[l], check: pl.layout === l, go: function () { setLayout(LAYOUTS.indexOf(l) - LAYOUTS.indexOf(pl.layout)); closeMenu(); } }; });
+    }
     if (menu.level === 'quality') {
       if (!pl.variants) return [{ label: 'Loading qualities…' }];
       if (!pl.variants.length) return [
@@ -790,17 +854,31 @@
     }
     return [
       { label: 'Quality', value: qualityLabel(), go: function () { menu.level = 'quality'; menu.idx = 0; if (!pl.variants && pl.item) loadVariants(pl.item); } },
+      { label: 'Screen layout', value: LAYOUT_SHORT[pl.layout], go: function () { menu.level = 'layout'; menu.idx = LAYOUTS.indexOf(pl.layout); } },
+      { label: 'Latency', value: latencyPref() === 'lowest' ? (vid.mode === 'hls' ? 'Lowest' : 'Lowest (unavailable)') : 'Standard',
+        go: function () { menu.level = 'latency'; menu.idx = latencyPref() === 'lowest' ? 1 : 0; } },
       { label: 'Behind live: ' + delayText() },
       { label: favs.indexOf(it.slug) !== -1 ? 'Remove from your channels' : 'Save to your channels', go: function () { toggleSave(it.slug, it.name); barMeta(it); closeMenu(); } }
     ];
   }
+  var LAYOUT_SHORT = { full: 'Full screen', side: 'Side-by-side chat', overlay: 'Chat over video' };
   function delayText() {
-    if (useAV()) { var b = avBehind(); return b < 0 ? 'not reported by this TV (' + Math.round(avWindow()) + ' s offered)' : Math.round(b) + ' s'; }
+    if (vid.mode === 'hls' && vid.hls) { var lat = vid.hls.latency; return lat > 0 ? lat.toFixed(1) + ' s' : 'measuring…'; }
+    if (isAV()) { var b = avBehind(); return b < 0 ? 'not reported by this TV (' + Math.round(avWindow()) + ' s offered)' : Math.round(b) + ' s'; }
     var v = $('video'), e = liveEnd(v); return e ? Math.round(e - v.currentTime) + ' s' : 'not reported';
+  }
+  function setLatency(mode) {
+    try { localStorage.setItem('kicktv.latency', mode); } catch (e) {}
+    vid.hlsFailed = false; closeMenu();
+    var restart = function () { if (pl.on && pl.src) { vStop(); setSource(pl.src); } toast('Latency: ' + (mode === 'lowest' ? 'Lowest' : 'Standard')); };
+    if (mode === 'lowest') { toast('Loading low-latency player…'); ensureHls(function () {
+      if (!window.Hls || !Hls.isSupported()) { toast('Lowest latency isn\'t supported on this TV.'); return; }
+      restart(); }); }
+    else restart();
   }
   function renderMenu() {
     var items = menuItems(); menu.idx = Math.max(0, Math.min(menu.idx, items.length - 1));
-    var title = menu.level === 'quality' ? 'Quality' : 'Settings';
+    var title = menu.level === 'quality' ? 'Quality' : menu.level === 'layout' ? 'Screen layout' : menu.level === 'latency' ? 'Latency' : 'Settings';
     $('pmenu').innerHTML = '<div class="pm-title">' + (menu.level !== 'main' ? '‹ ' : '') + title + '</div>' + items.map(function (m, i) {
       return '<div class="pm-row' + (i === menu.idx ? ' sel' : '') + '"><span class="pm-check">' + (m.check ? '✓' : '') + '</span><span class="pm-label">' + esc(m.label) + '</span>' +
         (m.value ? '<span class="pm-value">' + esc(m.value) + ' ›</span>' : '') + '</div>';
@@ -821,7 +899,7 @@
   function showBar() { $('bar').classList.add('show'); clearTimeout(pl.barT); pl.barT = setTimeout(function () { $('bar').classList.remove('show'); }, 6000); }
   function stopPlayer() {
     clearInterval(pl.liveT);
-    closeMenu();
+    closeMenu(); closeChat(); $('chatlog').innerHTML = '';
     vStop();
     pl.on = false;
     $('player').classList.add('hidden'); $('app').classList.remove('hidden');
@@ -832,12 +910,101 @@
     for (var k = 1; k < n; k++) {
       var j = (pl.idx + step * k + n * k) % n, it = pl.list[j];
       if (it && (it.live || it.checking)) {
-        vStop();
+        closeChat(); vStop();
         pl.idx = j; play(pl.list, j); return;
       }
     }
     toast('No other live channels in this list.');
   }
+  // Screen layouts: full screen · video + chat side by side · chat over the video. Your choice is remembered.
+  function applyLayout() {
+    var p = $('player');
+    LAYOUTS.forEach(function (l) { p.classList.toggle('mode-' + l, pl.layout === l); });
+    vRect();
+  }
+  function setLayout(step) {
+    var hadChat = pl.layout !== 'full';
+    pl.layout = LAYOUTS[(LAYOUTS.indexOf(pl.layout) + step + LAYOUTS.length) % LAYOUTS.length];
+    try { localStorage.setItem('kicktv.layout', pl.layout); } catch (e) {}
+    applyLayout();
+    var wantChat = pl.layout !== 'full';
+    if (wantChat && !hadChat && pl.item) openChat(pl.item); else if (!wantChat) closeChat();
+    toast(LAYOUT_NAMES[pl.layout]);
+  }
+
+  /* ---------- chat (read-only) ----------
+     Kick's public chat runs on Pusher. Like kick.com itself, the app asks Kick for the current connection
+     key each time (Kick changes it now and then). The last key that worked is kept as a fallback. */
+  var CHAT_FALLBACK = { key: '34bf7a0ff419a2a775b9', cluster: 'us2' };
+  function chatUrl(c) { return 'wss://ws-' + c.cluster + '.pusher.com/app/' + c.key + '?protocol=7&client=js&version=8.4.0&flash=false'; }
+  function savedChat() { try { var c = JSON.parse(localStorage.getItem('kicktv.chatkey')); if (c && c.key && c.cluster) return c; } catch (e) {} return CHAT_FALLBACK; }
+  function chatSettings(channelId, cb) {
+    if (!channelId) return cb(savedChat());
+    var id = 'tv-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    request({ method: 'POST', url: 'https://web.kick.com/api/v1/realtime/channels/' + channelId + '/chat/connection', timeout: 8000,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ client: { id: id, type: 'web' }, capabilities: { accepted_providers: [{ provider: 'pusher' }] } }) },
+    function (err, txt) {
+      try {
+        var conns = JSON.parse(txt).data.connections;
+        for (var i = 0; !err && i < conns.length; i++) {
+          var cr = conns[i].credentials || {};
+          if (conns[i].provider === 'pusher' && /^[a-z0-9]+$/.test(cr.app_key || '') && /^[a-z0-9]+$/.test(cr.cluster || '')) {
+            var c = { key: cr.app_key, cluster: cr.cluster };
+            try { localStorage.setItem('kicktv.chatkey', JSON.stringify(c)); } catch (e) {}
+            return cb(c);
+          }
+        }
+      } catch (e) {}
+      cb(savedChat());
+    });
+  }
+  function chatLine(html, sys) {
+    var log = $('chatlog'), d = document.createElement('div');
+    d.className = 'msg' + (sys ? ' sys' : ''); d.innerHTML = html; log.appendChild(d);
+    while (log.children.length > 60) log.removeChild(log.firstChild);
+  }
+  function closeChat() { if (pl.ws) { var w = pl.ws; pl.ws = null; try { w.close(); } catch (e) {} } }
+  function openChat(it) {
+    closeChat(); $('chatlog').innerHTML = ''; chatLine('Connecting to chat…', true);
+    var connect = function (room, conf) {
+      var ws; try { ws = new WebSocket(chatUrl(conf)); } catch (e) { chatLine('Chat is not available on this TV.', true); return; }
+      pl.ws = ws;
+      ws.onmessage = function (ev) {
+        if (pl.ws !== ws) return;
+        var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (m.event === 'pusher:connection_established') ws.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth: '', channel: 'chatrooms.' + room + '.v2' } }));
+        else if (m.event === 'pusher_internal:subscription_succeeded') chatLine('Connected. Messages appear as they arrive.', true);
+        else if (m.event === 'pusher:ping') ws.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
+        else if (m.event === 'App\\Events\\ChatMessageEvent') {
+          var d; try { d = typeof m.data === 'string' ? JSON.parse(m.data) : m.data; } catch (e) { return; }
+          var s = d.sender || {}, color = (s.identity && s.identity.color) || '#53fc18';
+          if (!/^#[0-9a-fA-F]{3,8}$/.test(color)) color = '#53fc18';
+          var text = esc(d.content).replace(/\[emote:(\d+):([^\]]*)\]/g, function (x, id, name) {
+            return '<img src="https://files.kick.com/emotes/' + id + '/fullsize" alt="' + name + '">';
+          });
+          chatLine('<b style="color:' + color + '">' + esc(s.username || '?') + '</b>' + text);
+        }
+      };
+      ws.onerror = function () { if (pl.ws === ws) chatLine('Chat could not connect.', true); };
+      ws.onclose = function (ev) {
+        if (pl.ws !== ws) return;
+        pl.ws = null;
+        if (ev && ev.code >= 4000 && ev.code < 4100) chatLine('Kick\'s chat service refused the connection (code ' + ev.code + '). Kick has changed how chat connects, so chat needs an app update.', true);
+        else chatLine('Chat disconnected.', true);
+      };
+    };
+    var withRoom = function (room, channelId) {
+      chatSettings(channelId, function (conf) { if (pl.item === it && pl.layout !== 'full') connect(room, conf); });
+    };
+    if (it.chatroomId && it.channelId) return withRoom(it.chatroomId, it.channelId);
+    fetchChannel(it.slug, function (err, d) {
+      if (pl.item !== it) return;
+      if (err || !d.chatroomId) { chatLine('Chat is not available for this channel.', true); return; }
+      it.chatroomId = d.chatroomId; it.channelId = d.channelId; withRoom(d.chatroomId, d.channelId);
+    });
+  }
+
   /* ---------- keys ---------- */
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode, ae = document.activeElement;
@@ -848,6 +1015,8 @@
       if (k === KEY.BACK || k === KEY.ESC || k === KEY.STOP) { e.preventDefault(); stopPlayer(); }
       else if (k === KEY.ENTER) openMenu();
       else if (k === KEY.PLAYPAUSE || k === KEY.PLAY || k === KEY.PAUSE) { if (vid.paused) goLive('Back to live.'); else vPause(); showBar(); }
+      else if (k === KEY.RIGHT) setLayout(1);
+      else if (k === KEY.LEFT) setLayout(-1);
       else if (k === KEY.CH_UP) switchChannel(-1);
       else if (k === KEY.CH_DOWN) switchChannel(1);
       else if (k === KEY.GREEN && pl.item) { toggleSave(pl.item.slug, pl.item.name); barMeta(pl.item); showBar(); }
@@ -899,6 +1068,7 @@
     favs.forEach(function (s) { fetchChannel(s, function () { if (!pl.on && (view === 'home' || view === 'following')) paint(); }); });
   }
 
+  if (latencyPref() === 'lowest') ensureHls(function () {});
   paintNow();
   loadHomeData();
   refreshFavs();
