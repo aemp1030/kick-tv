@@ -111,31 +111,15 @@ input{width:760px}
 /* ---- player ---- */
 #player{position:fixed;inset:0;background:#000}
 #video{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000}
-#player.mode-side #video{width:1440px;height:810px;top:135px}
 .spinner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:40px}
-#player.mode-side .spinner{left:720px}
 .bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:26px;padding:70px 60px 46px;
   background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.92));opacity:0;transition:opacity .25s}
 .bar.show{opacity:1}
-#player.mode-side .bar,#player.mode-overlay .bar{right:480px}
 .bar-txt{flex:1;min-width:0}
 .bar-name{font-size:38px;font-weight:900}
 .bar-title{font-size:26px;color:#e6ecef;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar-meta{font-size:22px;color:#53fc18;margin-top:6px}
 .bar-keys{position:absolute;right:60px;top:22px;font-size:19px;color:#9aa3a8}
-.chat{position:absolute;right:0;top:0;bottom:0;width:480px;background:#111517;border-left:2px solid #1d2427;display:flex;flex-direction:column;
-  transform:translateX(480px);transition:transform .25s ease-out}
-#player.mode-side .chat,#player.mode-overlay .chat{transform:none}
-/* chat over the video: see-through panel, text with an outline so it stays readable */
-#player.mode-overlay .chat{background:rgba(0,0,0,.45);border-left:0}
-#player.mode-overlay .chat-head{border-bottom:0;color:#e6ecef}
-#player.mode-overlay .msg{text-shadow:0 0 3px #000,0 0 3px #000}
-.chat-head{font-size:26px;font-weight:700;padding:26px 24px;border-bottom:2px solid #1d2427}
-.chatlog{flex:1;overflow:hidden;padding:12px 24px;display:flex;flex-direction:column;justify-content:flex-end}
-.msg{font-size:22px;line-height:32px;margin:3px 0;word-wrap:break-word}
-.msg b{margin-right:6px}
-.msg.sys{color:#9aa3a8;font-style:italic}
-.msg img{height:30px;vertical-align:middle}
 
 .toast{position:fixed;left:50%;bottom:60px;transform:translate(-50%,30px);background:#1d2427;border:2px solid #53fc18;color:#fff;font-size:26px;
   padding:16px 30px;border-radius:12px;max-width:1400px;z-index:10;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
@@ -154,3 +138,8 @@ input{width:760px}
 .pm-check{width:40px;color:#53fc18;font-weight:700}
 .pm-label{flex:1}
 .pm-value{color:#9aa3a8;font-size:26px}
+
+/* AVPlay draws the video on a layer behind the page: while it plays, the player screen is see-through */
+#avplayer{position:absolute;left:0;top:0;width:1920px;height:1080px}
+html.av-on,html.av-on body,html.av-on #player{background:transparent}
+html.av-on #video{display:none}

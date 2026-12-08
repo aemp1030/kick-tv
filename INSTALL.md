@@ -52,13 +52,13 @@ The menu on the left shows only icons; move **Left** into it and it slides open 
 - **Following:** your saved channels (live first) and a box to add one by name or kick.com link.
 - **Green** on any channel saves it to your channels. **Red** removes it.
 - **While watching:** **OK opens Settings**: Quality (Auto, 1080p60, 720p60, 480p, 360p, 160p; your choice is
-  remembered for every stream), Screen layout, and Save/Remove channel. Left/Right also switch the screen layout:
-  **Full screen** → **Video + chat side by side** → **Full screen with chat over the video** (your choice is remembered) ·
-  Up/Down or CH+/CH− switch to the next live channel in the row you came from · Green saves the channel · Back returns.
+  remembered for every stream) and Save/Remove channel. CH+/CH− switch to the next live channel in the row you came
+  from · Green saves the channel · Back returns.
 - **Always live:** streams start about 3 seconds behind real time. If buffering makes it fall more than ~10 seconds
   behind, it jumps back to live ("Caught up to live"). Play/Pause pauses; pressing it again returns to live
   (there's no rewinding).
-- **Account → Live previews** turns tile previews on or off. Turn them off if your TV feels slow.
+- **Account → Live previews** turns tile previews on or off. On Samsung TVs, video plays through the TV's own player
+  (AVPlay), which runs one stream at a time with sound, so tile previews are off there.
 - Some of Kick's video servers don't share their quality list with apps; those streams play on Auto
   (the info bar and Settings say so).
 
@@ -82,7 +82,6 @@ You stay signed in until Kick's sign-in expires (usually weeks to months) or the
 
 ## Caveats
 - Turning Developer Mode off, or a firmware update, can remove the app — just reinstall.
-- Chat is read-only (you can watch it, not post). The app asks Kick for the current chat connection each time, like kick.com does, so it keeps working if Kick changes it.
 - Kick's channel API is unofficial and may change or be blocked; the app then falls back to opening kick.com.
 - If this TV can't play a stream, the app also falls back to kick.com.
 - For a fully reliable option, a Fire TV Stick or Chromecast with Google TV runs the official Kick app.

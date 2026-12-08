@@ -14,10 +14,10 @@ Apple TV, but not yet for Samsung, so this fills the gap until it does.
 
 - **TV-style home screen:** a featured live stream, then rows that slide sideways: live channels you follow,
   featured, popular, and top categories.
-- **Live previews:** rest on any live tile for a moment and a silent preview plays in that tile only.
+- **Live previews** (computers only for now): rest on a live tile and a silent preview plays in that tile.
 - **Browse and search:** all categories by viewers, who's live in each, and channel search.
 - **Your channels:** save any channel (Green button) and see who's live first. Optional import of your Kick follows.
-- **Player:** live chat (read-only) beside or over the video, plus a quality menu
+- **Player:** full-screen video through the TV's own player (Samsung AVPlay), with a quality menu
   (Auto, 1080p60, 720p60, 480p, 360p, 160p) that remembers your choice.
 - **Always live:** starts close to real time and catches back up after buffering. No rewinding.
 - **Light on the TV:** small pictures that load as you go, simple animations, and nothing running in the background.
@@ -47,16 +47,15 @@ Step-by-step instructions, written for people new to this: **[INSTALL.md](INSTAL
 | Menus | Arrows / OK / Back | Move, select, go back (Back on Home closes the app) |
 | Menus | Left | Opens the side menu: Home, Following, Browse, Search, Account |
 | Any channel | Green / Red | Save / remove it from your channels |
-| Watching | OK | Settings: quality, screen layout, save channel |
-| Watching | Left / Right | Switch layout: full screen, chat beside video, chat over video |
-| Watching | Up / Down, CH+ / CH− | Next / previous live channel in that row |
+| Watching | OK | Settings: quality, save channel |
+| Watching | CH+ / CH− | Next / previous live channel in that row |
 | Watching | Play/Pause | Pause; press again to jump back to live |
 
 ## Good to know
 
 - **Developer Mode apps can disappear.** A TV firmware update or turning Developer Mode off can remove the app.
   Just install it again; your channels come back with it if the TV kept the app's data.
-- **Video** is played by the TV's own player. Most recent Samsung TVs handle Kick's streams (H.264 up to 1080p60).
+- **Video** is played by the TV's own player (AVPlay). Kick streams H.264 up to 1080p60.
   If a stream won't play, the app opens kick.com instead.
 - **Quality list:** some of Kick's video servers don't share their quality list with apps. Those streams play on
   Auto, and the app says so.
@@ -64,7 +63,6 @@ Step-by-step instructions, written for people new to this: **[INSTALL.md](INSTAL
   Importing follows uses an unofficial method and may not work on every TV.
 - **Starter channels:** a fresh install starts with a few example channels. Remove any with the Red button and
   add your own by name in Following.
-- **Chat** is read-only.
 - **Live previews** can be turned off in Account if your TV feels slow.
 
 ## How updates work

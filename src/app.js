@@ -1,6 +1,6 @@
 /* Kick TV — unofficial personal-use Kick app for Samsung Tizen TVs.
    Slim side menu that opens on focus, sliding rows, live preview on the featured stream,
-   categories, search, full-screen player with a chat panel. Uses Kick's public (unofficial)
+   categories, search, and a full-screen player. Uses Kick's public (unofficial)
    web endpoints; if a stream can't be read or played, it falls back to opening kick.com. */
 (function () {
   'use strict';
@@ -32,10 +32,7 @@
   var catView = { slug: '', name: '', page: 1, items: [], done: false, busy: false };
   var touched = false, wantContent = false;
   var rowTx = {}, rowIdx = {}, viewTy = 0;   // row slide positions, remembered card per row, page offset
-  var LAYOUTS = ['full', 'side', 'overlay'];
-  var LAYOUT_NAMES = { full: 'Full screen', side: 'Video + chat side by side', overlay: 'Full screen with chat over the video' };
-  var pl = { on: false, list: [], idx: -1, item: null, ws: null, barT: 0,
-    layout: (function () { try { var l = localStorage.getItem('kicktv.layout'); return LAYOUTS.indexOf(l) !== -1 ? l : 'full'; } catch (e) { return 'full'; } })() };
+  var pl = { on: false, list: [], idx: -1, item: null, barT: 0 };
   var pv = { timer: 0, on: false };          // featured live preview
   function previewOn() { try { return localStorage.getItem('kicktv.preview') !== '0'; } catch (e) { return true; } }
 
@@ -94,7 +91,7 @@
       thumb: (ls && thumbOf(ls.thumbnail)) || (ls && d.id ? 'https://web.kick.com/api/v1/channels/' + d.id + '/thumbnail.jpeg?height=720' : '') ||
         (d.banner_image && d.banner_image.url) || '',
       url: d.playback_url || (ls && ls.playback_url) || '', category: ls ? firstCat(ls).name || '' : '',
-      avatar: u.profile_pic || u.profilepic || '', chatroomId: d.chatroom && d.chatroom.id, channelId: d.id };
+      avatar: u.profile_pic || u.profilepic || '' };
   }
   function fromSearch(c) { // /api/search channels
     var u = c.user || {};
@@ -278,7 +275,7 @@
       '<div class="status" id="upd">' + esc(updText()) + '</div></div>' +
       '<div class="help"><b>After signing in:</b> press Home, then open Kick TV again. Your follows are added automatically.<br>' +
       '<b>Remote:</b> arrows move · OK select · Back return · Green saves a channel · Red removes one<br>' +
-      '<b>While watching:</b> OK opens settings (quality, layout) · Left/Right change the screen layout (full screen, side-by-side chat, chat over video) · Up/Down or CH+/CH− change channel</div>';
+      '<b>While watching:</b> OK opens settings (quality, save channel) · Play/Pause pauses, again returns to live · CH+/CH− change channel</div>';
   }
 
   /* ---------- updates (handled by the loader installed on the TV) ---------- */
@@ -444,7 +441,7 @@
      Only one preview ever runs, using a single video player. It starts after you rest on a live
      tile for a moment, uses a low quality, and stops the instant you move. */
   function previewTarget(el) {
-    if (!el) return null;
+    if (!el || useAV()) return null;   // AVPlay plays one stream at a time and can't be muted per stream
     if (el.classList.contains('hero')) { var h = lists.hero && lists.hero[0]; return h && h.url ? { el: el, box: el, inset: 5, item: h, radius: 18, maxH: 480 } : null; }
     if (el.classList.contains('card') && el.getAttribute('data-act') === 'play') {
       var it = (lists[el.getAttribute('data-list')] || [])[+el.getAttribute('data-i')], th = el.querySelector('.thumb');
@@ -599,25 +596,68 @@
     if (want === 'auto') { setSource(it.url); loadVariants(it); }
     else loadVariants(it, function (list) { var vv = pickVariant(list, want); setSource(vv ? vv.url : it.url); barMeta(it); });
     showBar();
-    applyLayout(); if (pl.layout !== 'full') openChat(it);
   }
   // Point the TV's video player at a stream address. The full playlist (Auto) lets the TV adapt;
   // a single quality's playlist pins that quality. A fixed quality that fails falls back to Auto once.
-  function setSource(src) {
-    var it = pl.item, v = $('video');
-    if (!it) return;
-    $('spinner').classList.remove('hidden');
-    v.oncanplay = function () { $('spinner').classList.add('hidden'); };
-    v.onplaying = function () { pl.waitSince = 0; $('spinner').classList.add('hidden'); };
-    v.onwaiting = function () { if (!pl.waitSince) pl.waitSince = Date.now(); $('spinner').classList.remove('hidden'); };
-    v.onerror = function () {
-      if (pl.item !== it) return;
-      if (src !== it.url) { toast('That quality would not play. Switching to Auto.'); pl.quality = 'auto'; barMeta(it); setSource(it.url); return; }
-      var s = it.slug; stopPlayer(); toast('This TV could not play the stream. Opening kick.com…'); setTimeout(function () { openWeb(s); }, 1500);
-    };
-    pl.src = src; pl.quality = src === it.url ? 'auto' : pl.quality;
+  /* ---------- video engine ----------
+     On Samsung TVs streams play through AVPlay, the TV's own player (webapis.avplay): it draws the video
+     on a layer behind the page, which shows through the see-through player screen. Computers (and TVs
+     without AVPlay) use the page's <video> element. */
+  var vid = { paused: false, token: 0 };
+  function useAV() { return !!(window.webapis && webapis.avplay); }
+  if (!window.webapis) { // older installs don't load Samsung's helper script themselves
+    try { var ws = document.createElement('script'); ws.src = '$WEBAPIS/webapis/webapis.js'; document.head.appendChild(ws); } catch (e) {}
+  }
+  function videoRect() { return [0, 0, 1920, 1080]; }
+  function vStart(src, h) { // h: { playing, waiting, error }; callbacks from an older stream are ignored
+    var t = ++vid.token, ok = function (f) { return function (e) { if (t === vid.token) f(e); }; };
+    var playing = ok(h.playing), waiting = ok(h.waiting), error = ok(h.error);
+    vid.paused = false;
+    if (useAV()) {
+      var av = webapis.avplay;
+      try { av.stop(); } catch (e) {} try { av.close(); } catch (e) {}
+      document.documentElement.classList.add('av-on');
+      try {
+        av.open(src);
+        var r = videoRect(); av.setDisplayRect(r[0], r[1], r[2], r[3]);
+        av.setListener({ onbufferingstart: waiting, onbufferingcomplete: playing, onerror: error,
+          onstreamcompleted: function () { error('ended'); } });
+        av.prepareAsync(function () { if (t !== vid.token) return; try { av.play(); playing(); } catch (e) { error(e); } }, error);
+      } catch (e) { error(e); }
+      return;
+    }
+    var v = $('video');
+    v.oncanplay = v.onplaying = playing; v.onwaiting = waiting; v.onerror = error;
     v.src = src;
     var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
+  function vStop() {
+    vid.token++; vid.paused = false;
+    document.documentElement.classList.remove('av-on');
+    if (useAV()) { try { webapis.avplay.stop(); } catch (e) {} try { webapis.avplay.close(); } catch (e) {} return; }
+    var v = $('video'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+  }
+  function vPause() {
+    vid.paused = true;
+    if (useAV()) { try { webapis.avplay.pause(); } catch (e) {} } else { try { $('video').pause(); } catch (e) {} }
+  }
+
+  // Play a stream address. The full playlist (Auto) lets the player adapt; a single quality's playlist pins it.
+  // A fixed quality that fails falls back to Auto once; if Auto fails too, the app opens kick.com.
+  function setSource(src) {
+    var it = pl.item;
+    if (!it) return;
+    $('spinner').classList.remove('hidden');
+    pl.src = src; pl.quality = src === it.url ? 'auto' : pl.quality; pl.waitSince = 0;
+    vStart(src, {
+      playing: function () { pl.waitSince = 0; $('spinner').classList.add('hidden'); },
+      waiting: function () { if (!pl.waitSince) pl.waitSince = Date.now(); $('spinner').classList.remove('hidden'); },
+      error: function () {
+        if (pl.item !== it) return;
+        if (src !== it.url) { toast('That quality would not play. Switching to Auto.'); pl.quality = 'auto'; barMeta(it); setSource(it.url); return; }
+        var s = it.slug; stopPlayer(); toast('This TV could not play the stream. Opening kick.com…'); setTimeout(function () { openWeb(s); }, 1500);
+      }
+    });
     watchLive();
   }
 
@@ -630,19 +670,20 @@
     return 0;
   }
   function goLive(why) {
-    var v = $('video'), end = liveEnd(v);
-    if (end) { try { v.currentTime = Math.max(0, end - LIVE_MARGIN); } catch (e) {} }
-    else if (pl.src) { v.src = pl.src; }   // the player can't say where "live" is: reloading starts at live
-    var p = v.play(); if (p && p.catch) p.catch(function () {});
-    pl.waitSince = 0;
+    var v = $('video'), end = useAV() ? 0 : liveEnd(v);
+    if (end) {
+      vid.paused = false; pl.waitSince = 0;
+      try { v.currentTime = Math.max(0, end - LIVE_MARGIN); } catch (e) {}
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+    } else if (pl.src) setSource(pl.src);   // reopening the stream starts it at live
     if (why) toast(why);
   }
   function watchLive() {
-    clearInterval(pl.liveT); pl.waitSince = 0;
+    clearInterval(pl.liveT);
     var v = $('video'), first = true;
     pl.liveT = setInterval(function () {
-      if (!pl.on || v.paused || document.hidden) return;
-      var end = liveEnd(v), behind = end ? end - v.currentTime : 0;
+      if (!pl.on || vid.paused || document.hidden) return;
+      var end = useAV() ? 0 : liveEnd(v), behind = end ? end - v.currentTime : 0;
       if (first && end && v.currentTime > 0) { first = false; if (behind > LIVE_MARGIN + 2) goLive(); return; }
       if (end && behind > MAX_BEHIND) goLive('Caught up to live.');
       else if (pl.waitSince && Date.now() - pl.waitSince > 8000) goLive('Reconnecting to live…');
@@ -705,7 +746,6 @@
   }
 
   /* ---------- player settings menu (OK while watching) ---------- */
-  var LAYOUT_SHORT = { full: 'Full screen', side: 'Side-by-side chat', overlay: 'Chat over video' };
   var menu = { open: false, level: 'main', idx: 0 };
   function menuItems() {
     var it = pl.item || {};
@@ -720,18 +760,14 @@
           return { label: v.name + (v.source ? ' (Source)' : ''), check: pref !== 'auto' && pl.src === v.url, go: function () { setQuality(v.name); closeMenu(); } };
         }));
     }
-    if (menu.level === 'layout') {
-      return LAYOUTS.map(function (l) { return { label: LAYOUT_SHORT[l], check: pl.layout === l, go: function () { setLayout(LAYOUTS.indexOf(l) - LAYOUTS.indexOf(pl.layout)); closeMenu(); } }; });
-    }
     return [
       { label: 'Quality', value: qualityLabel(), go: function () { menu.level = 'quality'; menu.idx = 0; if (!pl.variants && pl.item) loadVariants(pl.item); } },
-      { label: 'Screen layout', value: LAYOUT_SHORT[pl.layout], go: function () { menu.level = 'layout'; menu.idx = LAYOUTS.indexOf(pl.layout); } },
       { label: favs.indexOf(it.slug) !== -1 ? 'Remove from your channels' : 'Save to your channels', go: function () { toggleSave(it.slug, it.name); barMeta(it); closeMenu(); } }
     ];
   }
   function renderMenu() {
     var items = menuItems(); menu.idx = Math.max(0, Math.min(menu.idx, items.length - 1));
-    var title = menu.level === 'quality' ? 'Quality' : menu.level === 'layout' ? 'Screen layout' : 'Settings';
+    var title = menu.level === 'quality' ? 'Quality' : 'Settings';
     $('pmenu').innerHTML = '<div class="pm-title">' + (menu.level !== 'main' ? '‹ ' : '') + title + '</div>' + items.map(function (m, i) {
       return '<div class="pm-row' + (i === menu.idx ? ' sel' : '') + '"><span class="pm-check">' + (m.check ? '✓' : '') + '</span><span class="pm-label">' + esc(m.label) + '</span>' +
         (m.value ? '<span class="pm-value">' + esc(m.value) + ' ›</span>' : '') + '</div>';
@@ -752,8 +788,8 @@
   function showBar() { $('bar').classList.add('show'); clearTimeout(pl.barT); pl.barT = setTimeout(function () { $('bar').classList.remove('show'); }, 6000); }
   function stopPlayer() {
     clearInterval(pl.liveT);
-    closeMenu(); closeChat(); $('chatlog').innerHTML = '';
-    var v = $('video'); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+    closeMenu();
+    vStop();
     pl.on = false;
     $('player').classList.add('hidden'); $('app').classList.remove('hidden');
     paintNow();
@@ -763,100 +799,12 @@
     for (var k = 1; k < n; k++) {
       var j = (pl.idx + step * k + n * k) % n, it = pl.list[j];
       if (it && (it.live || it.checking)) {
-        closeChat(); var v = $('video'); try { v.pause(); } catch (e) {}
+        vStop();
         pl.idx = j; play(pl.list, j); return;
       }
     }
     toast('No other live channels in this list.');
   }
-  // Screen layouts: full screen · video + chat side by side · chat over the video. Your choice is remembered.
-  function applyLayout() {
-    var p = $('player');
-    LAYOUTS.forEach(function (l) { p.classList.toggle('mode-' + l, pl.layout === l); });
-  }
-  function setLayout(step) {
-    var hadChat = pl.layout !== 'full';
-    pl.layout = LAYOUTS[(LAYOUTS.indexOf(pl.layout) + step + LAYOUTS.length) % LAYOUTS.length];
-    try { localStorage.setItem('kicktv.layout', pl.layout); } catch (e) {}
-    applyLayout();
-    var wantChat = pl.layout !== 'full';
-    if (wantChat && !hadChat && pl.item) openChat(pl.item); else if (!wantChat) closeChat();
-    toast(LAYOUT_NAMES[pl.layout]);
-  }
-
-  /* ---------- chat (read-only) ----------
-     Kick's public chat runs on Pusher. Like kick.com itself, the app asks Kick for the current connection
-     key each time (Kick changes it now and then). The last key that worked is kept as a fallback. */
-  var CHAT_FALLBACK = { key: '34bf7a0ff419a2a775b9', cluster: 'us2' };
-  function chatUrl(c) { return 'wss://ws-' + c.cluster + '.pusher.com/app/' + c.key + '?protocol=7&client=js&version=8.4.0&flash=false'; }
-  function savedChat() { try { var c = JSON.parse(localStorage.getItem('kicktv.chatkey')); if (c && c.key && c.cluster) return c; } catch (e) {} return CHAT_FALLBACK; }
-  function chatSettings(channelId, cb) {
-    if (!channelId) return cb(savedChat());
-    var id = 'tv-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-    request({ method: 'POST', url: 'https://web.kick.com/api/v1/realtime/channels/' + channelId + '/chat/connection', timeout: 8000,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ client: { id: id, type: 'web' }, capabilities: { accepted_providers: [{ provider: 'pusher' }] } }) },
-    function (err, txt) {
-      try {
-        var conns = JSON.parse(txt).data.connections;
-        for (var i = 0; !err && i < conns.length; i++) {
-          var cr = conns[i].credentials || {};
-          if (conns[i].provider === 'pusher' && /^[a-z0-9]+$/.test(cr.app_key || '') && /^[a-z0-9]+$/.test(cr.cluster || '')) {
-            var c = { key: cr.app_key, cluster: cr.cluster };
-            try { localStorage.setItem('kicktv.chatkey', JSON.stringify(c)); } catch (e) {}
-            return cb(c);
-          }
-        }
-      } catch (e) {}
-      cb(savedChat());
-    });
-  }
-  function chatLine(html, sys) {
-    var log = $('chatlog'), d = document.createElement('div');
-    d.className = 'msg' + (sys ? ' sys' : ''); d.innerHTML = html; log.appendChild(d);
-    while (log.children.length > 60) log.removeChild(log.firstChild);
-  }
-  function closeChat() { if (pl.ws) { var w = pl.ws; pl.ws = null; try { w.close(); } catch (e) {} } }
-  function openChat(it) {
-    closeChat(); $('chatlog').innerHTML = ''; chatLine('Connecting to chat…', true);
-    var connect = function (room, conf) {
-      var ws; try { ws = new WebSocket(chatUrl(conf)); } catch (e) { chatLine('Chat is not available on this TV.', true); return; }
-      pl.ws = ws;
-      ws.onmessage = function (ev) {
-        if (pl.ws !== ws) return;
-        var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-        if (m.event === 'pusher:connection_established') ws.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth: '', channel: 'chatrooms.' + room + '.v2' } }));
-        else if (m.event === 'pusher_internal:subscription_succeeded') chatLine('Connected. Messages appear as they arrive.', true);
-        else if (m.event === 'pusher:ping') ws.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
-        else if (m.event === 'App\\Events\\ChatMessageEvent') {
-          var d; try { d = typeof m.data === 'string' ? JSON.parse(m.data) : m.data; } catch (e) { return; }
-          var s = d.sender || {}, color = (s.identity && s.identity.color) || '#53fc18';
-          if (!/^#[0-9a-fA-F]{3,8}$/.test(color)) color = '#53fc18';
-          var text = esc(d.content).replace(/\[emote:(\d+):([^\]]*)\]/g, function (x, id, name) {
-            return '<img src="https://files.kick.com/emotes/' + id + '/fullsize" alt="' + name + '">';
-          });
-          chatLine('<b style="color:' + color + '">' + esc(s.username || '?') + '</b>' + text);
-        }
-      };
-      ws.onerror = function () { if (pl.ws === ws) chatLine('Chat could not connect.', true); };
-      ws.onclose = function (ev) {
-        if (pl.ws !== ws) return;
-        pl.ws = null;
-        if (ev && ev.code >= 4000 && ev.code < 4100) chatLine('Kick\'s chat service refused the connection (code ' + ev.code + '). Kick has changed how chat connects, so chat needs an app update.', true);
-        else chatLine('Chat disconnected.', true);
-      };
-    };
-    var withRoom = function (room, channelId) {
-      chatSettings(channelId, function (conf) { if (pl.item === it && pl.layout !== 'full') connect(room, conf); });
-    };
-    if (it.chatroomId && it.channelId) return withRoom(it.chatroomId, it.channelId);
-    fetchChannel(it.slug, function (err, d) {
-      if (pl.item !== it) return;
-      if (err || !d.chatroomId) { chatLine('Chat is not available for this channel.', true); return; }
-      it.chatroomId = d.chatroomId; it.channelId = d.channelId; withRoom(d.chatroomId, d.channelId);
-    });
-  }
-
   /* ---------- keys ---------- */
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode, ae = document.activeElement;
@@ -866,11 +814,9 @@
       if (menu.open && k !== KEY.PLAYPAUSE && k !== KEY.PLAY && k !== KEY.PAUSE) { e.preventDefault(); menuKey(k); return; }
       if (k === KEY.BACK || k === KEY.ESC || k === KEY.STOP) { e.preventDefault(); stopPlayer(); }
       else if (k === KEY.ENTER) openMenu();
-      else if (k === KEY.PLAYPAUSE || k === KEY.PLAY || k === KEY.PAUSE) { var v = $('video'); if (v.paused) goLive('Back to live.'); else v.pause(); showBar(); }
-      else if (k === KEY.RIGHT) setLayout(1);
-      else if (k === KEY.LEFT) setLayout(-1);
-      else if (k === KEY.UP || k === KEY.CH_UP) switchChannel(-1);
-      else if (k === KEY.DOWN || k === KEY.CH_DOWN) switchChannel(1);
+      else if (k === KEY.PLAYPAUSE || k === KEY.PLAY || k === KEY.PAUSE) { if (vid.paused) goLive('Back to live.'); else vPause(); showBar(); }
+      else if (k === KEY.CH_UP) switchChannel(-1);
+      else if (k === KEY.CH_DOWN) switchChannel(1);
       else if (k === KEY.GREEN && pl.item) { toggleSave(pl.item.slug, pl.item.name); barMeta(pl.item); showBar(); }
       else showBar();
       return;
@@ -928,7 +874,7 @@
   setInterval(function () { if (!document.hidden && !pl.on && !pv.on) { loadHomeData(); refreshFavs(); } }, 120000);
   // When you leave the app (Home button, another app), stop the preview and any video work.
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { stopPreview(); if (pl.on) { try { $('video').pause(); } catch (e) {} } }
+    if (document.hidden) { stopPreview(); if (pl.on) vStop(); }   // free the TV's player while away
     else if (pl.on) goLive();
   });
 })();
