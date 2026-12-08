@@ -56,8 +56,8 @@ The menu on the left shows only icons; move **Left** into it and it slides open 
   **Full screen** → **Video + chat side by side** → **Chat over the video** (remembered; chat is read-only) ·
   CH+/CH− switch to the next live channel in the row you came from · Back returns.
 - **Latency:** **Standard** plays through the TV's own player with the smallest buffer it accepts.
-  **Lowest (experimental)** uses a web player tuned to stay ~4–6 seconds behind live, jumping back if it falls
-  behind; if it can't play on your TV, the app switches back to Standard by itself.
+  **Lowest (experimental)** uses a web player tuned to stay about one video chunk + 1.5 s behind live (often ~7–8 s),
+  quietly moving forward if it drifts; if it can't play on your TV, the app switches back to Standard by itself.
 - **Always live:** streams start about 3 seconds behind real time. If buffering makes it fall more than ~10 seconds
   behind, it jumps back to live ("Caught up to live"). Play/Pause pauses; pressing it again returns to live
   (there's no rewinding).

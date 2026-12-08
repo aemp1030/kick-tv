@@ -667,11 +667,12 @@
     var v = $('video');
     v.oncanplay = v.onplaying = playing; v.onwaiting = waiting; v.onerror = error;
     if (vid.mode === 'hls') {
-      // ~2 chunks behind live. No speed-up to catch up (TVs play sped-up audio choppily): if it drifts
-      // past ~5 chunks behind, hls.js jumps back to live instead.
-      var hl = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 5,
+      // Start ~1 chunk behind live. No speed-up to catch up (TVs play sped-up audio choppily); the live
+      // watchdog below nudges playback forward instead, aiming for one chunk + 1.5 s behind the newest video.
+      var hl = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 1, liveMaxLatencyDurationCount: 4,
         maxLiveSyncPlaybackRate: 1, maxBufferLength: 8, backBufferLength: 8, startFragPrefetch: true });
-      vid.hls = hl;
+      vid.hls = hl; vid.chunk = 0;
+      hl.on(Hls.Events.LEVEL_LOADED, function (ev, d) { if (d && d.details && d.details.targetduration) vid.chunk = d.details.targetduration; });
       hl.on(Hls.Events.ERROR, function (ev, d) { if (d && d.fatal) error(d.details || d.type); });
       hl.on(Hls.Events.MANIFEST_PARSED, function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); });
       hl.loadSource(src); hl.attachMedia(v);
@@ -759,8 +760,13 @@
     var v = $('video'), first = true;
     pl.liveT = setInterval(function () {
       if (!pl.on || vid.paused || document.hidden) return;
-      if (vid.mode === 'hls') {   // hls.js jumps back to live by itself when too far behind; only stalls need help here
-        if (pl.waitSince && Date.now() - pl.waitSince > 8000) goLive('Reconnecting to live…');
+      if (vid.mode === 'hls') {
+        if (pl.waitSince && Date.now() - pl.waitSince > 8000) { goLive('Reconnecting to live…'); return; }
+        var lat = vid.hls && vid.hls.latency, want = Math.max(3, (vid.chunk || 2) + 1.5);
+        if (lat > want + 2.5 && Date.now() - (pl.lastCatch || 0) > 20000) {   // drifted: quietly move forward
+          pl.lastCatch = Date.now();
+          try { v.currentTime = v.currentTime + (lat - want); } catch (e) {}
+        }
         return;
       }
       if (isAV()) {
@@ -838,7 +844,7 @@
     if (menu.level === 'latency') {
       return [
         { label: 'Standard (TV player, steadiest)', check: latencyPref() !== 'lowest', go: function () { setLatency('standard'); } },
-        { label: 'Lowest (experimental, ~4-6 s)', check: latencyPref() === 'lowest', go: function () { setLatency('lowest'); } }];
+        { label: 'Lowest (experimental, closest to live)', check: latencyPref() === 'lowest', go: function () { setLatency('lowest'); } }];
     }
     if (menu.level === 'layout') {
       return LAYOUTS.map(function (l) { return { label: LAYOUT_SHORT[l], check: pl.layout === l, go: function () { setLayout(LAYOUTS.indexOf(l) - LAYOUTS.indexOf(pl.layout)); closeMenu(); } }; });
@@ -865,7 +871,7 @@
   }
   var LAYOUT_SHORT = { full: 'Full screen', side: 'Side-by-side chat', overlay: 'Chat over video' };
   function delayText() {
-    if (vid.mode === 'hls' && vid.hls) { var lat = vid.hls.latency; return lat > 0 ? lat.toFixed(1) + ' s' : 'measuring…'; }
+    if (vid.mode === 'hls' && vid.hls) { var lat = vid.hls.latency; return lat > 0 ? lat.toFixed(1) + ' s' + (vid.chunk ? ' (chunks ' + vid.chunk + ' s)' : '') : 'measuring…'; }
     if (isAV()) { var b = avBehind(); return b < 0 ? 'not reported by this TV (' + Math.round(avWindow()) + ' s offered)' : Math.round(b) + ' s'; }
     var v = $('video'), e = liveEnd(v); return e ? Math.round(e - v.currentTime) + ' s' : 'not reported';
   }

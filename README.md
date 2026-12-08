@@ -18,7 +18,7 @@ Apple TV, but not yet for Samsung, so this fills the gap until it does.
 - **Browse and search:** all categories by viewers, who's live in each, and channel search.
 - **Your channels:** save any channel (Green button) and see who's live first. Optional import of your Kick follows.
 - **Player:** video through the TV's own player (Samsung AVPlay), live chat (read-only) beside or over the video,
-  a quality menu (Auto, 1080p60 … 160p) and an experimental Lowest-latency mode (~4–6 s behind live).
+  a quality menu (Auto, 1080p60 … 160p) and an experimental Lowest-latency mode (about one video chunk + 1.5 s behind live).
 - **Always live:** starts close to real time and catches back up after buffering. No rewinding.
 - **Light on the TV:** small pictures that load as you go, simple animations, and nothing running in the background.
 - **Updates itself:** new versions download in the background and apply the next time you open the app.
