@@ -1,8 +1,8 @@
-/*KICKTV-BUNDLE 3.1.0*/
+/*KICKTV-BUNDLE 3.1.2*/
 (function () {
   var st = document.createElement("style"); st.textContent = "/* Kick TV styles. Kept light for TV hardware: animations use only transform/opacity\n   (handled by the graphics chip), no blur, shadows on lists, or CSS filters. */\nhtml,body{margin:0;width:1920px;height:1080px;background:#0b0e0f;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}\n*{box-sizing:border-box}\n.hidden{display:none !important}\n\n/* ---- side menu: slim icons, opens with labels when focused ---- */\n#rail{position:absolute;left:0;top:0;bottom:0;width:112px;background:#0f1314;z-index:5;overflow:hidden;\n  transition:width .2s ease-out;padding:44px 0 0}\nbody.rail-open #rail{width:330px}\n#rail:after{content:\"\";position:absolute;top:0;right:0;bottom:0;width:2px;background:#1b2225}\n.brand{display:flex;align-items:center;height:56px;margin:0 0 40px 30px;white-space:nowrap}\n.logo-icon svg{width:52px;height:52px;display:block}\n.logo-text{margin-left:16px;font-size:34px;font-weight:900;color:#fff;opacity:0;transition:opacity .2s;line-height:1}\n.logo-text small{display:block;font-size:16px;font-weight:400;color:#8e989c;margin-top:4px;letter-spacing:1px}\nbody.rail-open .logo-text{opacity:1}\n.nav{position:relative;display:flex;align-items:center;height:76px;margin:0 16px 10px;padding:0 0 0 22px;border-radius:14px;\n  color:#aeb7bb;font-size:30px;white-space:nowrap;border:4px solid transparent}\n.nav svg{width:38px;height:38px;flex:none}\n.nav span{margin-left:24px;opacity:0;transition:opacity .15s}\nbody.rail-open .nav span{opacity:1}\n.nav.sel{color:#53fc18}\n.nav.sel:before{content:\"\";position:absolute;left:-16px;top:18px;bottom:18px;width:5px;border-radius:3px;background:#53fc18}\n.nav.focused{background:#1d2528;color:#fff}\n.nav.sel.focused{color:#53fc18}\n\n/* ---- content ---- */\n#view{position:absolute;left:112px;top:0;right:0;bottom:0;overflow:hidden}\n#inner{position:relative;padding:40px 0 120px 64px;transition:transform .28s ease-out;will-change:transform}\n#inner.still{transition:none}\n#inner.fade{animation:fadein .2s ease-out}\n@keyframes fadein{from{opacity:0}to{opacity:1}}\nh1{font-size:48px;margin:6px 0 30px}\n.sub{font-size:24px;color:#8e989c;margin:-18px 0 26px}\n.section-title{font-size:30px;font-weight:700;color:#e9eef0;margin:0 0 12px}\n.block{padding-top:26px}\n.row-scroll{overflow:hidden;margin-left:-14px;width:1764px}\n.row-inner{position:relative;display:flex;gap:28px;padding:14px;width:max-content;transition:transform .28s ease-out;will-change:transform}\n.grid{display:flex;flex-wrap:wrap;gap:28px;padding:14px;margin-left:-14px;width:1730px}\n.empty{font-size:26px;color:#8e989c;padding:20px 0 40px}\n\n/* ---- focus ---- */\n.card,.cat,.btn,input,.hero{transition:transform .15s ease-out}\n.f.focused{border-color:#53fc18 !important}\n.card.focused,.cat.focused{transform:scale(1.06)}\n.btn.focused,input.focused{transform:scale(1.04)}\n\n/* ---- featured ---- */\n.hero{position:relative;width:1680px;height:500px;border-radius:22px;overflow:hidden;border:5px solid transparent;background:#151b1d}\n.hero-bg{position:absolute;inset:0;background:center/cover no-repeat;transition:opacity .4s}\n.hero.previewing{background:transparent}\n.hero.previewing .hero-bg{opacity:0}\n.hero .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,14,15,.95) 0,rgba(11,14,15,.6) 40%,rgba(11,14,15,0) 70%)}\n.hero-txt{position:absolute;left:56px;bottom:52px;width:900px}\n.tag{display:inline-block;background:#53fc18;color:#000;font-weight:900;font-size:20px;padding:6px 12px;border-radius:6px;margin-bottom:18px}\n.hn{display:flex;align-items:center;gap:18px;font-size:56px;font-weight:900;margin-bottom:12px}\n.hn .av{width:64px;height:64px}\n.ht{font-size:28px;color:#e6ecef;margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.hm{font-size:24px;color:#b9c2c6}\n.watch{display:inline-block;margin-top:22px;background:#53fc18;color:#000;font-weight:900;font-size:26px;padding:12px 28px;border-radius:10px}\n#preview{position:absolute;left:0;top:0;width:10px;height:10px;overflow:hidden;opacity:0;transition:opacity .4s;background:#000}\n/* while a tile previews, its picture steps aside so the video (behind the page) shows through; badges stay on top */\n.thumb.previewing{background-image:none !important;background-color:transparent}\n#preview.show{opacity:1}\n#preview video{width:100%;height:100%;object-fit:cover}\n#view{background:transparent;transition:opacity .2s}\nbody.rail-open #view,body.rail-open #preview.show{opacity:.35}\n#view:before{content:\"\";position:absolute;left:0;right:0;top:0;height:70px;z-index:3;background:linear-gradient(#0b0e0f 20%,rgba(11,14,15,0))}\n\n/* ---- stream card ---- */\n.card{width:392px;flex:none;border:4px solid transparent;border-radius:14px}\n.thumb{position:relative;width:384px;height:216px;border-radius:10px;background:#1a2124 center/cover no-repeat;overflow:hidden}\n.thumb.off:after{content:\"\";position:absolute;inset:0;background:rgba(11,14,15,.55)}\n.thumb.more{display:flex;align-items:center;justify-content:center;font-size:28px}\n.badge-live{position:absolute;top:10px;left:10px;background:#e91916;font-size:18px;font-weight:700;padding:3px 9px;border-radius:5px;z-index:1}\n.badge-vc{position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,.75);font-size:18px;padding:3px 9px;border-radius:5px}\n.badge-off{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.75);font-size:18px;padding:3px 9px;border-radius:5px;color:#c9d1d5;z-index:1}\n.meta{display:flex;gap:12px;padding:12px 6px 6px}\n.av{width:46px;height:46px;border-radius:50%;background:#2a3337 center/cover no-repeat;flex:none}\n.av.big{width:84px;height:84px}\n.txt{min-width:0;flex:1}\n.t1{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.t2{font-size:20px;color:#b9c2c6;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.t3{font-size:18px;color:#53fc18;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n\n/* ---- category card ---- */\n.cat{width:212px;flex:none;border:4px solid transparent;border-radius:14px}\n.art{width:204px;height:272px;border-radius:10px;background:#1a2124 center/cover no-repeat;display:flex;align-items:flex-end;padding:10px;font-size:22px;font-weight:700}\n.art.more{align-items:center;justify-content:center;font-size:28px}\n.cat .t1{padding:8px 4px 0}\n.cat .t2{padding:0 4px}\n\n/* ---- loading placeholders (opacity pulse only: cheap for the TV) ---- */\n.sk{flex:none;border-radius:12px}\n.sk div{width:100%;height:100%;border-radius:12px;background:#1a2124;animation:pulse 1.2s ease-in-out infinite alternate}\n.sk-card{width:392px;height:300px}\n.sk-cat{width:212px;height:330px}\n.hero.sk{border:0}\n@keyframes pulse{from{opacity:.45}to{opacity:1}}\n\n/* ---- buttons and inputs ---- */\n.btn,input{font-size:28px;padding:16px 28px;border-radius:12px;border:4px solid transparent;background:#1a2124;color:#fff;font-family:inherit;outline:none}\n.btn{display:inline-block;white-space:nowrap}\n.btn.primary{background:#53fc18;color:#000;font-weight:700}\ninput{width:760px}\n.line{display:flex;gap:20px;align-items:center;margin-bottom:22px;padding:6px 0}\n.status{font-size:24px;color:#8e989c}\n.help{font-size:24px;line-height:40px;color:#c9d1d5;margin-top:30px}\n.help b{color:#53fc18}\n\n/* ---- player ---- */\n#player{position:fixed;inset:0;background:#000}\n#video{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000}\n.spinner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:40px}\n.bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:26px;padding:70px 60px 46px;\n  background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.92));opacity:0;transition:opacity .25s}\n.bar.show{opacity:1}\n.bar-txt{flex:1;min-width:0}\n.bar-name{font-size:38px;font-weight:900}\n.bar-title{font-size:26px;color:#e6ecef;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.bar-meta{font-size:22px;color:#53fc18;margin-top:6px}\n.bar-keys{position:absolute;right:60px;top:22px;font-size:19px;color:#9aa3a8}\n\n.toast{position:fixed;left:50%;bottom:60px;transform:translate(-50%,30px);background:#1d2427;border:2px solid #53fc18;color:#fff;font-size:26px;\n  padding:16px 30px;border-radius:12px;max-width:1400px;z-index:10;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}\n.toast.show{opacity:1;transform:translate(-50%,0)}\n/* while watching, messages appear at the top so they don't cover the channel info */\n#player:not(.hidden) ~ .toast{top:40px;bottom:auto;transform:translate(-50%,-30px)}\n#player:not(.hidden) ~ .toast.show{transform:translate(-50%,0)}\n\n/* player settings menu */\n.pmenu{position:absolute;left:60px;bottom:230px;width:620px;background:rgba(17,21,23,.96);border:2px solid #263034;border-radius:18px;padding:14px 0;\n  opacity:0;transform:translateY(20px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:4}\n.pmenu.show{opacity:1;transform:none}\n.pm-title{font-size:24px;color:#9aa3a8;padding:8px 28px 14px}\n.pm-row{display:flex;align-items:center;font-size:30px;padding:16px 28px;margin:0 10px;border-radius:12px;border:3px solid transparent}\n.pm-row.sel{background:#1f282b;border-color:#53fc18}\n.pm-check{width:40px;color:#53fc18;font-weight:700}\n.pm-label{flex:1}\n.pm-value{color:#9aa3a8;font-size:26px}\n\n/* AVPlay draws the video on a layer behind the page: while it plays, the player screen is see-through */\n#avplayer{position:absolute;left:0;top:0;width:1920px;height:1080px}\nhtml.av-on,html.av-on body,html.av-on #player{background:transparent}\nhtml.av-on #video{display:none}\n"; document.head.appendChild(st);
   document.getElementById("root").innerHTML = "<div id=\"app\">\n  <div id=\"preview\"><video id=\"pvideo\" muted playsinline></video></div>\n  <main id=\"view\"><div id=\"inner\"></div></main>\n  <nav id=\"rail\">\n    <div class=\"brand\"><span class=\"logo-icon\"><svg viewBox=\"0 0 48 48\" fill=\"none\" aria-hidden=\"true\"><path d=\"M17 5l7 7 7-7\" stroke=\"#53fc18\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"5.5\" y=\"14.5\" width=\"37\" height=\"26\" rx=\"7\" stroke=\"#53fc18\" stroke-width=\"3.5\"/><path d=\"M20 21v13l11-6.5z\" fill=\"#53fc18\"/></svg></span><span class=\"logo-text\">Kick TV<small>unofficial</small></span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"home\" data-key=\"nav:home\">\n      <svg viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M3 11 12 3l9 8v10h-6v-6H9v6H3z\"/></svg><span>Home</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"following\" data-key=\"nav:following\">\n      <svg viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M12 21 4 13a5 5 0 0 1 8-6 5 5 0 0 1 8 6z\"/></svg><span>Following</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"browse\" data-key=\"nav:browse\">\n      <svg viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z\"/></svg><span>Browse</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"search\" data-key=\"nav:search\">\n      <svg viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.5 9.5 2-2 4.5 4.5-2 2z\"/></svg><span>Search</span></div>\n    <div class=\"nav f\" data-act=\"nav\" data-view=\"account\" data-key=\"nav:account\">\n      <svg viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M12 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM3 21c1-5 5-7 9-7s8 2 9 7z\"/></svg><span>Account</span></div>\n  </nav>\n</div>\n\n<div id=\"player\" class=\"hidden\">\n  <object id=\"avplayer\" type=\"application/avplayer\"></object>\n  <video id=\"video\" autoplay playsinline></video>\n  <div id=\"spinner\" class=\"spinner hidden\">Loading\u2026</div>\n  <div id=\"bar\" class=\"bar\">\n    <div id=\"barAv\" class=\"av big\"></div>\n    <div class=\"bar-txt\">\n      <div id=\"barName\" class=\"bar-name\"></div>\n      <div id=\"barTitle\" class=\"bar-title\"></div>\n      <div id=\"barMeta\" class=\"bar-meta\"></div>\n    </div>\n    <div class=\"bar-keys\">OK settings &nbsp;\u00b7&nbsp; CH+/CH\u2212 channel &nbsp;\u00b7&nbsp; Green save &nbsp;\u00b7&nbsp; Back exit</div>\n  </div>\n  <div id=\"pmenu\" class=\"pmenu\"></div>\n</div>\n\n<div id=\"toast\" class=\"toast\"></div>\n";
-  window.KICKTV_BUNDLE_VERSION = "3.1.0";
+  window.KICKTV_BUNDLE_VERSION = "3.1.2";
 })();
 /* Kick TV — unofficial personal-use Kick app for Samsung Tizen TVs.
    Slim side menu that opens on focus, sliding rows, live preview on the featured stream,
@@ -626,9 +626,21 @@
       try {
         av.open(src);
         var r = videoRect(); av.setDisplayRect(r[0], r[1], r[2], r[3]);
-        av.setListener({ onbufferingstart: waiting, onbufferingcomplete: playing, onerror: error,
+        // Some TVs report "buffering started" without a matching "buffering done", so the steady
+        // play-position ticks (several per second while video plays) also count as "playing".
+        av.setListener({ onbufferingstart: waiting, onbufferingcomplete: playing, oncurrentplaytime: playing, onerror: error,
           onstreamcompleted: function () { error('ended'); } });
-        av.prepareAsync(function () { if (t !== vid.token) return; try { av.play(); playing(); } catch (e) { error(e); } }, error);
+        // Hold only a few seconds of video before starting (Samsung's default buffer is large).
+        try { av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', 4); } catch (e) {}
+        try { av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', 4); } catch (e) {}
+        av.prepareAsync(function () {
+          if (t !== vid.token) return;
+          var go = function () { if (t !== vid.token) return; try { av.play(); playing(); } catch (e) { error(e); } };
+          // Kick keeps about the last minute of video; some players start at its oldest part. Jump near the newest.
+          var d = avWindow();
+          if (d > 20) { try { av.seekTo((d - LIVE_MARGIN_AV) * 1000, go, go); return; } catch (e) {} }
+          go();
+        }, error);
       } catch (e) { error(e); }
       return;
     }
@@ -636,6 +648,13 @@
     v.oncanplay = v.onplaying = playing; v.onwaiting = waiting; v.onerror = error;
     v.src = src;
     var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
+  // How much video the stream currently offers (seconds), and how far behind its newest point we are.
+  var LIVE_MARGIN_AV = 8;
+  function avWindow() { try { var d = webapis.avplay.getDuration(); return d > 0 && isFinite(d) ? d / 1000 : 0; } catch (e) { return 0; } }
+  function avBehind() {
+    var d = avWindow(); if (!d) return -1;
+    try { return Math.max(0, d - webapis.avplay.getCurrentTime() / 1000); } catch (e) { return -1; }
   }
   function vStop() {
     vid.token++; vid.paused = false;
@@ -654,9 +673,9 @@
     var it = pl.item;
     if (!it) return;
     $('spinner').classList.remove('hidden');
-    pl.src = src; pl.quality = src === it.url ? 'auto' : pl.quality; pl.waitSince = 0;
+    pl.src = src; pl.quality = src === it.url ? 'auto' : pl.quality; pl.waitSince = 0; pl.shown = false;
     vStart(src, {
-      playing: function () { pl.waitSince = 0; $('spinner').classList.add('hidden'); },
+      playing: function () { if (pl.waitSince || !pl.shown) { pl.waitSince = 0; pl.shown = true; $('spinner').classList.add('hidden'); } },
       waiting: function () { if (!pl.waitSince) pl.waitSince = Date.now(); $('spinner').classList.remove('hidden'); },
       error: function () {
         if (pl.item !== it) return;
@@ -676,6 +695,9 @@
     return 0;
   }
   function goLive(why) {
+    if (useAV() && !vid.paused && avBehind() >= 0) {
+      try { webapis.avplay.seekTo((avWindow() - LIVE_MARGIN_AV) * 1000); pl.waitSince = 0; if (why) toast(why); return; } catch (e) {}
+    }
     var v = $('video'), end = useAV() ? 0 : liveEnd(v);
     if (end) {
       vid.paused = false; pl.waitSince = 0;
@@ -689,7 +711,13 @@
     var v = $('video'), first = true;
     pl.liveT = setInterval(function () {
       if (!pl.on || vid.paused || document.hidden) return;
-      var end = useAV() ? 0 : liveEnd(v), behind = end ? end - v.currentTime : 0;
+      if (useAV()) {
+        var b = avBehind();
+        if (b > 20 && Date.now() - (pl.lastCatch || 0) > 60000) { pl.lastCatch = Date.now(); goLive('Caught up to live.'); }
+        else if (pl.waitSince && Date.now() - pl.waitSince > 8000) goLive('Reconnecting to live…');
+        return;
+      }
+      var end = liveEnd(v), behind = end ? end - v.currentTime : 0;
       if (first && end && v.currentTime > 0) { first = false; if (behind > LIVE_MARGIN + 2) goLive(); return; }
       if (end && behind > MAX_BEHIND) goLive('Caught up to live.');
       else if (pl.waitSince && Date.now() - pl.waitSince > 8000) goLive('Reconnecting to live…');
@@ -768,8 +796,13 @@
     }
     return [
       { label: 'Quality', value: qualityLabel(), go: function () { menu.level = 'quality'; menu.idx = 0; if (!pl.variants && pl.item) loadVariants(pl.item); } },
+      { label: 'Behind live: ' + delayText() },
       { label: favs.indexOf(it.slug) !== -1 ? 'Remove from your channels' : 'Save to your channels', go: function () { toggleSave(it.slug, it.name); barMeta(it); closeMenu(); } }
     ];
+  }
+  function delayText() {
+    if (useAV()) { var b = avBehind(); return b < 0 ? 'not reported by this TV (' + Math.round(avWindow()) + ' s offered)' : Math.round(b) + ' s'; }
+    var v = $('video'), e = liveEnd(v); return e ? Math.round(e - v.currentTime) + ' s' : 'not reported';
   }
   function renderMenu() {
     var items = menuItems(); menu.idx = Math.max(0, Math.min(menu.idx, items.length - 1));

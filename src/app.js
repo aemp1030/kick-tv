@@ -620,9 +620,21 @@
       try {
         av.open(src);
         var r = videoRect(); av.setDisplayRect(r[0], r[1], r[2], r[3]);
-        av.setListener({ onbufferingstart: waiting, onbufferingcomplete: playing, onerror: error,
+        // Some TVs report "buffering started" without a matching "buffering done", so the steady
+        // play-position ticks (several per second while video plays) also count as "playing".
+        av.setListener({ onbufferingstart: waiting, onbufferingcomplete: playing, oncurrentplaytime: playing, onerror: error,
           onstreamcompleted: function () { error('ended'); } });
-        av.prepareAsync(function () { if (t !== vid.token) return; try { av.play(); playing(); } catch (e) { error(e); } }, error);
+        // Hold only a few seconds of video before starting (Samsung's default buffer is large).
+        try { av.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', 4); } catch (e) {}
+        try { av.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', 4); } catch (e) {}
+        av.prepareAsync(function () {
+          if (t !== vid.token) return;
+          var go = function () { if (t !== vid.token) return; try { av.play(); playing(); } catch (e) { error(e); } };
+          // Kick keeps about the last minute of video; some players start at its oldest part. Jump near the newest.
+          var d = avWindow();
+          if (d > 20) { try { av.seekTo((d - LIVE_MARGIN_AV) * 1000, go, go); return; } catch (e) {} }
+          go();
+        }, error);
       } catch (e) { error(e); }
       return;
     }
@@ -630,6 +642,13 @@
     v.oncanplay = v.onplaying = playing; v.onwaiting = waiting; v.onerror = error;
     v.src = src;
     var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
+  // How much video the stream currently offers (seconds), and how far behind its newest point we are.
+  var LIVE_MARGIN_AV = 8;
+  function avWindow() { try { var d = webapis.avplay.getDuration(); return d > 0 && isFinite(d) ? d / 1000 : 0; } catch (e) { return 0; } }
+  function avBehind() {
+    var d = avWindow(); if (!d) return -1;
+    try { return Math.max(0, d - webapis.avplay.getCurrentTime() / 1000); } catch (e) { return -1; }
   }
   function vStop() {
     vid.token++; vid.paused = false;
@@ -648,9 +667,9 @@
     var it = pl.item;
     if (!it) return;
     $('spinner').classList.remove('hidden');
-    pl.src = src; pl.quality = src === it.url ? 'auto' : pl.quality; pl.waitSince = 0;
+    pl.src = src; pl.quality = src === it.url ? 'auto' : pl.quality; pl.waitSince = 0; pl.shown = false;
     vStart(src, {
-      playing: function () { pl.waitSince = 0; $('spinner').classList.add('hidden'); },
+      playing: function () { if (pl.waitSince || !pl.shown) { pl.waitSince = 0; pl.shown = true; $('spinner').classList.add('hidden'); } },
       waiting: function () { if (!pl.waitSince) pl.waitSince = Date.now(); $('spinner').classList.remove('hidden'); },
       error: function () {
         if (pl.item !== it) return;
@@ -670,6 +689,9 @@
     return 0;
   }
   function goLive(why) {
+    if (useAV() && !vid.paused && avBehind() >= 0) {
+      try { webapis.avplay.seekTo((avWindow() - LIVE_MARGIN_AV) * 1000); pl.waitSince = 0; if (why) toast(why); return; } catch (e) {}
+    }
     var v = $('video'), end = useAV() ? 0 : liveEnd(v);
     if (end) {
       vid.paused = false; pl.waitSince = 0;
@@ -683,7 +705,13 @@
     var v = $('video'), first = true;
     pl.liveT = setInterval(function () {
       if (!pl.on || vid.paused || document.hidden) return;
-      var end = useAV() ? 0 : liveEnd(v), behind = end ? end - v.currentTime : 0;
+      if (useAV()) {
+        var b = avBehind();
+        if (b > 20 && Date.now() - (pl.lastCatch || 0) > 60000) { pl.lastCatch = Date.now(); goLive('Caught up to live.'); }
+        else if (pl.waitSince && Date.now() - pl.waitSince > 8000) goLive('Reconnecting to live…');
+        return;
+      }
+      var end = liveEnd(v), behind = end ? end - v.currentTime : 0;
       if (first && end && v.currentTime > 0) { first = false; if (behind > LIVE_MARGIN + 2) goLive(); return; }
       if (end && behind > MAX_BEHIND) goLive('Caught up to live.');
       else if (pl.waitSince && Date.now() - pl.waitSince > 8000) goLive('Reconnecting to live…');
@@ -762,8 +790,13 @@
     }
     return [
       { label: 'Quality', value: qualityLabel(), go: function () { menu.level = 'quality'; menu.idx = 0; if (!pl.variants && pl.item) loadVariants(pl.item); } },
+      { label: 'Behind live: ' + delayText() },
       { label: favs.indexOf(it.slug) !== -1 ? 'Remove from your channels' : 'Save to your channels', go: function () { toggleSave(it.slug, it.name); barMeta(it); closeMenu(); } }
     ];
+  }
+  function delayText() {
+    if (useAV()) { var b = avBehind(); return b < 0 ? 'not reported by this TV (' + Math.round(avWindow()) + ' s offered)' : Math.round(b) + ' s'; }
+    var v = $('video'), e = liveEnd(v); return e ? Math.round(e - v.currentTime) + ' s' : 'not reported';
   }
   function renderMenu() {
     var items = menuItems(); menu.idx = Math.max(0, Math.min(menu.idx, items.length - 1));
