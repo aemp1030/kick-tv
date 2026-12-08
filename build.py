@@ -84,6 +84,7 @@ def main():
     # GitHub Pages serves the update site from the docs/ folder of the repository
     shutil.rmtree(P('docs'), ignore_errors=True)
     shutil.copytree(web, P('docs'))
+    shutil.copy(wgt, os.path.join(P('docs'), 'KickTV.wgt'))   # direct download link on the update site
 
     print('Built version', version)
     print('  TV app:      KickTV.wgt')
