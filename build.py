@@ -57,7 +57,15 @@ def main():
     write(os.path.join(tv, 'app.bundle.js'), bundle)
     write(os.path.join(tv, 'boot.js'), read('shell', 'boot.js').replace('__UPDATE_URL__', url).replace('__VERSION__', version))
     write(os.path.join(tv, 'index.html'), read('shell', 'index.html'))
-    write(os.path.join(tv, 'config.xml'), re.sub(r'version="[\d.]+"', 'version="%s"' % version, read('src', 'config.xml'), count=1))
+    # put the version on the <widget> element only (not the <?xml version="1.0"?> line), then make sure it still parses
+    cfg, n = re.subn(r'(<widget\b[^>]*?\sversion=")[\d.]+(")', r'\g<1>%s\g<2>' % version, read('src', 'config.xml'), count=1)
+    if n != 1:
+        sys.exit('config.xml: could not find the version on the <widget> element')
+    import xml.dom.minidom
+    dom = xml.dom.minidom.parseString(cfg.encode('utf-8'))
+    if dom.documentElement.getAttribute('version') != version or not cfg.startswith('<?xml version="1.0"'):
+        sys.exit('config.xml check failed')
+    write(os.path.join(tv, 'config.xml'), cfg)
     shutil.copy(P('src', 'icon.png'), os.path.join(tv, 'icon.png'))
     wgt = P('KickTV.wgt')
     with zipfile.ZipFile(wgt, 'w', zipfile.ZIP_DEFLATED) as z:
