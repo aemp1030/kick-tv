@@ -610,7 +610,7 @@
   var vid = { paused: false, token: 0 };
   function useAV() { return !!(window.webapis && webapis.avplay); }
   // Latency: 'standard' plays through Samsung's player; 'lowest' uses hls.js on the page's video element,
-  // tuned to sit ~1 chunk (~2 s) behind live. If 'lowest' can't play on this TV, it falls back to standard.
+  // tuned to sit ~2 chunks (~4 s) behind live. If 'lowest' can't play on this TV, it falls back to standard.
   function latencyPref() { try { return localStorage.getItem('kicktv.latency') || 'standard'; } catch (e) { return 'standard'; } }
   function pickMode() {
     if (latencyPref() === 'lowest' && !vid.hlsFailed && window.Hls && Hls.isSupported()) return 'hls';
@@ -667,8 +667,10 @@
     var v = $('video');
     v.oncanplay = v.onplaying = playing; v.onwaiting = waiting; v.onerror = error;
     if (vid.mode === 'hls') {
-      var hl = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 1, liveMaxLatencyDurationCount: 3,
-        maxLiveSyncPlaybackRate: 1.25, maxBufferLength: 4, backBufferLength: 4, startFragPrefetch: true });
+      // ~2 chunks behind live. No speed-up to catch up (TVs play sped-up audio choppily): if it drifts
+      // past ~5 chunks behind, hls.js jumps back to live instead.
+      var hl = new Hls({ lowLatencyMode: true, liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 5,
+        maxLiveSyncPlaybackRate: 1, maxBufferLength: 8, backBufferLength: 8, startFragPrefetch: true });
       vid.hls = hl;
       hl.on(Hls.Events.ERROR, function (ev, d) { if (d && d.fatal) error(d.details || d.type); });
       hl.on(Hls.Events.MANIFEST_PARSED, function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); });
@@ -757,7 +759,7 @@
     var v = $('video'), first = true;
     pl.liveT = setInterval(function () {
       if (!pl.on || vid.paused || document.hidden) return;
-      if (vid.mode === 'hls') {   // hls.js speeds up slightly to catch up; only stalls need help here
+      if (vid.mode === 'hls') {   // hls.js jumps back to live by itself when too far behind; only stalls need help here
         if (pl.waitSince && Date.now() - pl.waitSince > 8000) goLive('Reconnecting to live…');
         return;
       }
@@ -836,7 +838,7 @@
     if (menu.level === 'latency') {
       return [
         { label: 'Standard (TV player, steadiest)', check: latencyPref() !== 'lowest', go: function () { setLatency('standard'); } },
-        { label: 'Lowest (experimental, ~2-5 s)', check: latencyPref() === 'lowest', go: function () { setLatency('lowest'); } }];
+        { label: 'Lowest (experimental, ~4-6 s)', check: latencyPref() === 'lowest', go: function () { setLatency('lowest'); } }];
     }
     if (menu.level === 'layout') {
       return LAYOUTS.map(function (l) { return { label: LAYOUT_SHORT[l], check: pl.layout === l, go: function () { setLayout(LAYOUTS.indexOf(l) - LAYOUTS.indexOf(pl.layout)); closeMenu(); } }; });
