@@ -1,4 +1,4 @@
-/* Kick TV styles. Kept light for TV hardware: animations use only transform/opacity
+/* TV Player for Kick styles. Kept light for TV hardware: animations use only transform/opacity
    (handled by the graphics chip), no blur, shadows on lists, or CSS filters. */
 html,body{margin:0;width:1920px;height:1080px;background:#0b0e0f;color:#fff;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
 *{box-sizing:border-box}
@@ -19,10 +19,10 @@ body.rail-open .logo-text{opacity:1}
 .nav svg{width:38px;height:38px;flex:none}
 .nav span{margin-left:24px;opacity:0;transition:opacity .15s}
 body.rail-open .nav span{opacity:1}
-.nav.sel{color:#53fc18}
-.nav.sel:before{content:"";position:absolute;left:-16px;top:18px;bottom:18px;width:5px;border-radius:3px;background:#53fc18}
+.nav.sel{color:#38bdf8}
+.nav.sel:before{content:"";position:absolute;left:-16px;top:18px;bottom:18px;width:5px;border-radius:3px;background:#38bdf8}
 .nav.focused{background:#1d2528;color:#fff}
-.nav.sel.focused{color:#53fc18}
+.nav.sel.focused{color:#38bdf8}
 
 /* ---- content ---- */
 #view{position:absolute;left:112px;top:0;right:0;bottom:0;overflow:hidden}
@@ -41,7 +41,7 @@ h1{font-size:48px;margin:6px 0 30px}
 
 /* ---- focus ---- */
 .card,.cat,.btn,input,.hero{transition:transform .15s ease-out}
-.f.focused{border-color:#53fc18 !important}
+.f.focused{border-color:#38bdf8 !important}
 .card.focused,.cat.focused{transform:scale(1.06)}
 .btn.focused,input.focused{transform:scale(1.04)}
 
@@ -52,12 +52,12 @@ h1{font-size:48px;margin:6px 0 30px}
 .hero.previewing .hero-bg{opacity:0}
 .hero .shade{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,rgba(11,14,15,.95) 0,rgba(11,14,15,.6) 40%,rgba(11,14,15,0) 70%)}
 .hero-txt{position:absolute;left:56px;bottom:52px;width:900px}
-.tag{display:inline-block;background:#53fc18;color:#000;font-weight:900;font-size:20px;padding:6px 12px;border-radius:6px;margin-bottom:18px}
+.tag{display:inline-block;background:#38bdf8;color:#000;font-weight:900;font-size:20px;padding:6px 12px;border-radius:6px;margin-bottom:18px}
 .hn{display:flex;align-items:center;font-size:56px;font-weight:900;margin-bottom:12px}
 .hn .av{width:64px;height:64px}
 .ht{font-size:28px;color:#e6ecef;margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hm{font-size:24px;color:#b9c2c6}
-.watch{display:inline-block;margin-top:22px;background:#53fc18;color:#000;font-weight:900;font-size:26px;padding:12px 28px;border-radius:10px}
+.watch{display:inline-block;margin-top:22px;background:#38bdf8;color:#000;font-weight:900;font-size:26px;padding:12px 28px;border-radius:10px}
 #preview{position:absolute;left:0;top:0;width:10px;height:10px;overflow:hidden;opacity:0;transition:opacity .4s;background:#000}
 /* while a tile previews, its picture steps aside so the video (behind the page) shows through; badges stay on top */
 .thumb.previewing{background-image:none !important;background-color:transparent}
@@ -81,7 +81,7 @@ body.rail-open #view,body.rail-open #preview.show{opacity:.35}
 .txt{min-width:0;flex:1}
 .t1{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .t2{font-size:20px;color:#b9c2c6;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.t3{font-size:18px;color:#53fc18;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3{font-size:18px;color:#38bdf8;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---- category card ---- */
 .cat{width:212px;flex:none;border:4px solid transparent;border-radius:14px}
@@ -101,12 +101,12 @@ body.rail-open #view,body.rail-open #preview.show{opacity:.35}
 /* ---- buttons and inputs ---- */
 .btn,input{font-size:28px;padding:16px 28px;border-radius:12px;border:4px solid transparent;background:#1a2124;color:#fff;font-family:inherit;outline:none}
 .btn{display:inline-block;white-space:nowrap}
-.btn.primary{background:#53fc18;color:#000;font-weight:700}
+.btn.primary{background:#38bdf8;color:#000;font-weight:700}
 input{width:760px}
 .line{display:flex;align-items:center;margin-bottom:22px;padding:6px 0}
 .status{font-size:24px;color:#8e989c}
 .help{font-size:24px;line-height:40px;color:#c9d1d5;margin-top:30px}
-.help b{color:#53fc18}
+.help b{color:#38bdf8}
 
 /* ---- player ---- */
 #player{position:fixed;top:0;right:0;bottom:0;left:0;background:#000}
@@ -118,10 +118,10 @@ input{width:760px}
 .bar-txt{flex:1;min-width:0}
 .bar-name{font-size:38px;font-weight:900}
 .bar-title{font-size:26px;color:#e6ecef;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar-meta{font-size:22px;color:#53fc18;margin-top:6px}
+.bar-meta{font-size:22px;color:#38bdf8;margin-top:6px}
 .bar-keys{position:absolute;right:60px;top:22px;font-size:19px;color:#9aa3a8}
 
-.toast{position:fixed;left:50%;bottom:60px;transform:translate(-50%,30px);background:#1d2427;border:2px solid #53fc18;color:#fff;font-size:26px;
+.toast{position:fixed;left:50%;bottom:60px;transform:translate(-50%,30px);background:#1d2427;border:2px solid #38bdf8;color:#fff;font-size:26px;
   padding:16px 30px;border-radius:12px;max-width:1400px;z-index:10;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* while watching, messages appear at the top so they don't cover the channel info */
@@ -134,8 +134,8 @@ input{width:760px}
 .pmenu.show{opacity:1;transform:none}
 .pm-title{font-size:24px;color:#9aa3a8;padding:8px 28px 14px}
 .pm-row{display:flex;align-items:center;font-size:30px;padding:16px 28px;margin:0 10px;border-radius:12px;border:3px solid transparent}
-.pm-row.sel{background:#1f282b;border-color:#53fc18}
-.pm-check{width:40px;color:#53fc18;font-weight:700}
+.pm-row.sel{background:#1f282b;border-color:#38bdf8}
+.pm-check{width:40px;color:#38bdf8;font-weight:700}
 .pm-label{flex:1}
 .pm-value{color:#9aa3a8;font-size:26px}
 

@@ -1,4 +1,4 @@
-/* Kick TV — unofficial personal-use Kick app for Samsung Tizen TVs.
+/* TV Player for Kick — unofficial personal-use Kick app for Samsung Tizen TVs.
    Slim side menu that opens on focus, sliding rows, live preview on the featured stream,
    categories, search, and a full-screen player with optional live chat. Uses Kick's public (unofficial)
    web endpoints; if a stream can't be read or played, it falls back to opening kick.com. */
@@ -11,7 +11,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- saved channels ---------- */
-  var STARTERS = ['buddha', 'anthonyz', 'crystalst', 'sykkuno'];
+  var STARTERS = [];   // new installs start empty: no real streamers shown as defaults
   var DROPPED = ['xqc', 'adinross']; // removed at your request; also kept out of follows imports
   var favs = loadList(ST.fav, STARTERS);
   try {
@@ -276,7 +276,7 @@
       '<div class="btn f" data-act="web" data-key="web">Open kick.com</div></div>' +
       '<div class="line"><div class="btn f" data-act="update" data-key="update">Check for updates</div>' +
       '<div class="status" id="upd">' + esc(updText()) + '</div></div>' +
-      '<div class="help"><b>After signing in:</b> press Home, then open Kick TV again. Your follows are added automatically.<br>' +
+      '<div class="help"><b>After signing in:</b> press Home, then open TV Player for Kick again. Your follows are added automatically.<br>' +
       '<b>Remote:</b> arrows move · OK select · Back return · Green saves a channel · Red removes one<br>' +
       '<b>While watching:</b> OK opens settings (quality, layout, latency) · Left/Right change the layout (chat on/off) · Play/Pause pauses, again returns to live · CH+/CH− change channel</div>';
   }
@@ -284,20 +284,20 @@
   /* ---------- updates (handled by the loader installed on the TV) ---------- */
   function updText() {
     var v = window.KICKTV_VERSION || window.KICKTV_BUNDLE_VERSION || '';
-    if (window.KICKTV_PENDING) return 'Version ' + v + ' · version ' + window.KICKTV_PENDING + ' downloaded, used next time you open Kick TV';
+    if (window.KICKTV_PENDING) return 'Version ' + v + ' · version ' + window.KICKTV_PENDING + ' downloaded, used next time you open TV Player for Kick';
     return 'Version ' + v + (window.KICKTV_UPDATES_ON ? ' · updates on' : ' · automatic updates not set up');
   }
   function checkUpdates() {
-    if (!window.KICKTV_checkUpdate) { toast('This copy of Kick TV can\'t update itself.'); return; }
+    if (!window.KICKTV_checkUpdate) { toast('This copy of the app can\'t update itself.'); return; }
     toast('Checking for updates…');
     window.KICKTV_checkUpdate(function (st) {
-      toast(st === 'ready' ? 'Update downloaded. Close and reopen Kick TV to use it.' : st === 'none' ? 'You have the latest version.' :
+      toast(st === 'ready' ? 'Update downloaded. Close and reopen the app to use it.' : st === 'none' ? 'You have the latest version.' :
         st === 'off' ? 'Automatic updates are not set up in this install.' : 'Could not reach the update site. Try again later.');
       if (view === 'account' && !pl.on) paint();
     });
   }
   document.addEventListener('kicktv-update', function (e) {
-    toast('Kick TV ' + e.detail + ' downloaded. It will be used the next time you open the app.');
+    toast('Version ' + e.detail + ' downloaded. It will be used the next time you open the app.');
     if (view === 'account' && !pl.on) paint();
   });
 
@@ -536,7 +536,7 @@
   function openWeb(path) { window.location.href = 'https://kick.com/' + (path || ''); }
 
   /* ---------- sign-in and follows import (uses kick.com's own sign-in saved in this app) ---------- */
-  function signIn() { toast('Opening Kick sign-in. When done, press Home and reopen Kick TV.'); setTimeout(function () { openWeb('login'); }, 1500); }
+  function signIn() { toast('Opening Kick sign-in. When done, press Home and reopen the app.'); setTimeout(function () { openWeb('login'); }, 1500); }
   function slugOf(c) { return clean(c.channel_slug || c.slug || (c.channel && c.channel.slug) || c.user_username || (c.user && c.user.username) || ''); }
   function setAcct(t) { acctText = t; var el = $('acct'); if (el) el.textContent = t; }
   function importFollows(quiet) {
@@ -555,7 +555,7 @@
         }
         if (err) {
           if (err.status === 401 || err.status === 403) setAcct('Not signed in');
-          if (!quiet) toast(err.status === 401 || err.status === 403 ? 'Not signed in. Choose "Sign in on kick.com", then reopen Kick TV.' : 'Could not import follows (' + err.message + ').');
+          if (!quiet) toast(err.status === 401 || err.status === 403 ? 'Not signed in. Choose "Sign in on kick.com", then reopen the app.' : 'Could not import follows (' + err.message + ').');
           return;
         }
         var hidden = loadList(ST.hidden), added = [];
@@ -968,7 +968,7 @@
     });
   }
   // Chat names use each sender's chosen colour; keep it only if it reads clearly on the dark chat
-  // panel (WCAG AA, 4.5:1 against #111517), otherwise use the app green.
+  // panel (WCAG AA, 4.5:1 against #111517), otherwise use the app accent colour.
   function readable(hex) {
     var h = hex.slice(1); if (h.length < 6) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
     var lum = function (c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
@@ -994,8 +994,8 @@
         else if (m.event === 'pusher:ping') ws.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
         else if (m.event === 'App\\Events\\ChatMessageEvent') {
           var d; try { d = typeof m.data === 'string' ? JSON.parse(m.data) : m.data; } catch (e) { return; }
-          var s = d.sender || {}, color = (s.identity && s.identity.color) || '#53fc18';
-          if (!/^#[0-9a-fA-F]{3,8}$/.test(color) || !readable(color)) color = '#53fc18';
+          var s = d.sender || {}, color = (s.identity && s.identity.color) || '#38bdf8';
+          if (!/^#[0-9a-fA-F]{3,8}$/.test(color) || !readable(color)) color = '#38bdf8';
           var text = esc(d.content).replace(/\[emote:(\d+):([^\]]*)\]/g, function (x, id, name) {
             return '<img src="https://files.kick.com/emotes/' + id + '/fullsize" alt="' + name + '">';
           });

@@ -1,11 +1,12 @@
-# Kick TV for Samsung TVs (unofficial)
+# TV Player for Kick (unofficial, for Samsung TVs)
 
 A free, unofficial Kick app for Samsung smart TVs (Tizen). At the time of writing (December 2026), Kick has
 official apps for devices such as Fire TV, Google TV and Apple TV, and lists Samsung as "coming soon". This fills
 the gap until then. Once an official Samsung app is out, use that instead.
 
-> **Not affiliated with, endorsed by, or supported by Kick.** "Kick" is a trademark of its owner; this app uses its own
-> original logo and icons.
+> **Not affiliated with, endorsed by, or supported by Kick.** "Kick" is a trademark of its owner and is used here only
+> to say what the app works with. This app uses its own original name, logo, icons and colours.
+> (It was called "Kick TV" before version 3.3.0.)
 > This app reads Kick's public website data (not an official API), so it can stop working if Kick changes things.
 > For personal use, at your own risk. Your use of Kick through this app is still subject to
 > [Kick's Terms of Service](https://kick.com/terms-of-service).
@@ -13,6 +14,8 @@ the gap until then. Once an official Samsung app is out, use that instead.
 > [Privacy Policy](PRIVACY.md) (the developer collects nothing) · [Terms of Use](TERMS.md)
 
 ![Home screen](media/home.jpg)
+
+*Screenshots use made-up demo channels and placeholder pictures, not real streams.*
 
 ## Features
 
@@ -30,8 +33,8 @@ the gap until then. Once an official Samsung app is out, use that instead.
 | Rows | Browse |
 |---|---|
 | ![Rows](media/rows.jpg) | ![Browse](media/browse.jpg) |
-| **Menu** | **Quality** |
-| ![Menu](media/menu.jpg) | ![Quality](media/quality.jpg) |
+| **Menu** | **Category** |
+| ![Menu](media/menu.jpg) | ![Category](media/category.jpg) |
 
 ## Install
 
@@ -66,13 +69,12 @@ Step-by-step instructions, written for people new to this: **[INSTALL.md](INSTAL
   Auto, and the app says so.
 - **Signing in** happens on Kick's own sign-in page inside the app. The app never sees your password.
   Importing follows uses an unofficial method and may not work on every TV.
-- **Starter channels:** a fresh install starts with a few example channels. Remove any with the Red button and
-  add your own by name in Following.
+- **Your channel list starts empty.** Add channels by name in Following, or sign in and import your Kick follows.
 - **Live previews** can be turned off in Account if your TV feels slow.
 
 ## How updates work
 
-The installed app is a small loader with a full copy of Kick TV built in. Each time you open it, it starts right
+The installed app is a small loader with a full copy of TV Player for Kick built in. Each time you open it, it starts right
 away with the newest copy it has, then checks this project's update site
 (`https://aemp1030.github.io/kick-tv/`) in the background. A newer version is downloaded, checked, and used the
 next time you open the app. If the site is down or a download looks wrong, it keeps what it has; if a new version

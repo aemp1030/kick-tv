@@ -1,7 +1,7 @@
-/* Kick TV loader (installed once on the TV).
+/* TV Player for Kick loader (installed once on the TV).
    Starts the newest copy of the app it has, so opening the app never waits on the internet.
    A few seconds later it checks the update site; if there's a newer version it downloads it,
-   checks it, and saves it for the next time you open Kick TV. If anything looks wrong,
+   checks it, and saves it for the next time you open the app. If anything looks wrong,
    it keeps using the copy built into the app. */
 (function () {
   var UPDATE_URL = '__UPDATE_URL__';   // filled in by build.py, e.g. https://yourname.github.io/kick-tv/

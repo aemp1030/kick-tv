@@ -1,6 +1,6 @@
-# Installing Kick TV on a Samsung TV
+# Installing TV Player for Kick on a Samsung TV
 
-Kick TV is an unofficial app, not affiliated with Kick. By installing it you agree to the [Terms of Use](TERMS.md);
+TV Player for Kick is an unofficial app, not affiliated with Kick. By installing it you agree to the [Terms of Use](TERMS.md);
 see also the [Privacy Policy](PRIVACY.md). You need:
 - a Samsung smart TV (Tizen),
 - a Windows PC on the **same Wi-Fi/network** as the TV,
@@ -24,7 +24,7 @@ see also the [Privacy Policy](PRIVACY.md). You need:
 1. Download Apps2Samsung from its **GitHub Releases page only** (it's open source; avoid copies on other sites).
 2. Run it → choose **install a custom .wgt** → select `KickTV.wgt`.
 3. Enter the TV's IP. Sign in with a **Samsung account** when asked (TVs need a Samsung certificate, not a plain Tizen one).
-4. If the TV shows an "Allow" pop-up, press OK. The app appears in Apps as **Kick TV**.
+4. If the TV shows an "Allow" pop-up, press OK. The app appears in Apps as **TV Player for Kick**.
 
 If the install fails, check that Developer Mode is on with your PC's current IP, that both devices are on the
 same network, and that you signed in with a Samsung account (not only a Tizen certificate).
@@ -73,8 +73,8 @@ animations are simple, and it stops all background work when you leave it.
 ## 4. Signing in to Kick and importing your follows (optional)
 1. Open the menu (press Left), choose **Account**, then **Sign in on kick.com**.
 2. Kick's own sign-in page opens inside the app. Sign in there (a USB keyboard makes typing much easier).
-   Your password goes only to Kick; the Kick TV app never sees or stores it.
-3. When you're signed in, press **Home** on the remote and open **Kick TV** again from Apps.
+   Your password goes only to Kick; the TV Player for Kick app never sees or stores it.
+3. When you're signed in, press **Home** on the remote and open **TV Player for Kick** again from Apps.
 4. Your followed channels are added automatically. You can also choose **Import my follows** any time.
    Each time the app opens it quietly adds channels you've newly followed.
 5. Removing a channel with the **Red** button keeps it off the list, even if you still follow it.
@@ -93,11 +93,11 @@ You stay signed in until Kick's sign-in expires (usually weeks to months) or the
 
 ## Updates
 
-Kick TV updates itself. The app on your TV is a small loader with a full copy of Kick TV built in.
+TV Player for Kick updates itself. The app on your TV is a small loader with a full copy of TV Player for Kick built in.
 Each time you open it:
 1. It starts right away with the newest copy it already has (it never waits on the internet).
 2. About 8 seconds later it quietly checks the project's update site. If there's a newer version, it downloads
-   and checks it, and you see "Kick TV X downloaded…". The new version is used the **next** time you open the app.
+   and checks it, and you see "TV Player for Kick X downloaded…". The new version is used the **next** time you open the app.
 3. If the update site is down, or a download is broken, it keeps using what it has.
    If a new version ever crashes on start, the app goes back to its built-in copy and skips that version.
 

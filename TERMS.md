@@ -1,13 +1,13 @@
 # Terms of Use
 
-**Kick TV (unofficial)** · Effective 17 December 2026
+**TV Player for Kick (unofficial)** · Effective 17 December 2026
 
-By installing or using Kick TV ("the app"), or by using its update site, you agree to these terms.
+By installing or using TV Player for Kick ("the app"), or by using its update site, you agree to these terms.
 If you don't agree, don't install or use the app.
 
 ## 1. What the app is
 
-Kick TV is a free, open-source app for Samsung TVs, made by an individual developer (GitHub user
+TV Player for Kick is a free, open-source app for Samsung TVs, made by an individual developer (GitHub user
 [aemp1030](https://github.com/aemp1030)) as a personal project. It is **not** made by, affiliated with,
 sponsored by, or endorsed by Kick or Samsung. "Kick" is a trademark of its owner. "Samsung" and "Tizen" are
 trademarks of their owners. Those names are used only to say what the app works with.

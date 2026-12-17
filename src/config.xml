@@ -4,8 +4,8 @@
   <tizen:application id="KckTvApp01.KickTV" package="KckTvApp01" required_version="2.3"/>
   <content src="index.html"/>
   <icon src="icon.png"/>
-  <name>Kick TV</name>
-  <description>Unofficial personal-use Kick player for Samsung TVs</description>
+  <name>TV Player for Kick</name>
+  <description>Unofficial personal-use player for Kick, not affiliated with Kick, for Samsung TVs</description>
   <access origin="*" subdomains="true"/>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>

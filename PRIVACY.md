@@ -1,8 +1,8 @@
 # Privacy Policy
 
-**Kick TV (unofficial)** · Effective 17 December 2026
+**TV Player for Kick (unofficial)** · Effective 17 December 2026
 
-Kick TV is a free, open-source app for Samsung TVs, made by an individual developer (GitHub user
+TV Player for Kick is a free, open-source app for Samsung TVs, made by an individual developer (GitHub user
 [aemp1030](https://github.com/aemp1030)). It is **not** made by, affiliated with, or endorsed by Kick.
 
 **In short:** the developer collects nothing. The app has no accounts, analytics, ads or tracking, and sends no
@@ -33,7 +33,7 @@ Uninstalling the app normally deletes all of it from the TV.
 
 Each of these services handles that data under its own privacy policy:
 [Kick](https://kick.com/privacy-policy) ·
-[Pusher](https://pusher.com/legal/privacy-policy) ·
+[Pusher](https://pusher.com/legal/privacy-policy) (the address Pusher's own help pages give) ·
 [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 The developer has no access to their logs.
 

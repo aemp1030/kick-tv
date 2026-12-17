@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Kick TV.
+"""Build TV Player for Kick.
 
   python3 build.py                 build with the update site from site.txt (if any)
   python3 build.py --url URL       set the update site (saved to site.txt)
@@ -80,8 +80,8 @@ def main():
     write(os.path.join(web, 'version.json'), json.dumps({'version': version}) + '\n')
     write(os.path.join(web, 'index.html'),
           '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-          '<title>Kick TV updates</title>'
-          '<p>Update files for Kick TV, a free, unofficial app for Samsung TVs. Current version: %s</p>'
+          '<title>TV Player for Kick updates</title>'
+          '<p>Update files for TV Player for Kick, a free, unofficial app for Samsung TVs. Current version: %s</p>'
           '<p>Not affiliated with or endorsed by Kick. This site sets no cookies and runs no analytics.</p>'
           '<p><a href="https://github.com/aemp1030/kick-tv">Project page</a> · '
           '<a href="https://github.com/aemp1030/kick-tv/blob/main/PRIVACY.md">Privacy Policy</a> · '
