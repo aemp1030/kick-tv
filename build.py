@@ -79,8 +79,13 @@ def main():
     write(os.path.join(web, 'app.bundle.js'), bundle)
     write(os.path.join(web, 'version.json'), json.dumps({'version': version}) + '\n')
     write(os.path.join(web, 'index.html'),
-          '<!doctype html><meta charset="utf-8"><title>Kick TV updates</title>'
-          '<p>Update files for a personal Kick TV app. Current version: %s</p>\n' % version)
+          '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+          '<title>Kick TV updates</title>'
+          '<p>Update files for Kick TV, a free, unofficial app for Samsung TVs. Current version: %s</p>'
+          '<p>Not affiliated with or endorsed by Kick. This site sets no cookies and runs no analytics.</p>'
+          '<p><a href="https://github.com/aemp1030/kick-tv">Project page</a> · '
+          '<a href="https://github.com/aemp1030/kick-tv/blob/main/PRIVACY.md">Privacy Policy</a> · '
+          '<a href="https://github.com/aemp1030/kick-tv/blob/main/TERMS.md">Terms of Use</a></p>\n' % version)
     write(os.path.join(web, '.nojekyll'), '')
     shutil.copy(P('vendor', 'hls.light.min.js'), os.path.join(web, 'hls.light.min.js'))
 

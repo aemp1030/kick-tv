@@ -202,7 +202,7 @@
       '<div class="grid">' + (items.length ? items.map(function (it, i) { return streamCard('following', i, it); }).join('') :
         '<div class="empty">No channels yet. Add one below, or sign in and import your follows from Account.</div>') + '</div>' +
       '<div class="section-title">Add a channel</div>' +
-      '<div class="line"><input id="addInput" class="f" data-act="input" data-key="addInput" type="text" placeholder="Channel name or kick.com link" autocomplete="off">' +
+      '<div class="line"><input id="addInput" class="f" data-act="input" data-key="addInput" type="text" aria-label="Add a channel: name or kick.com link" placeholder="Channel name or kick.com link" autocomplete="off">' +
       '<div class="btn f primary" data-act="add" data-key="addBtn">Add</div></div>';
   }
 
@@ -247,7 +247,7 @@
   function renderSearch() {
     var res = lists.search;
     return '<h1>Search</h1><div class="line">' +
-      '<input id="searchInput" class="f" data-act="input" data-key="searchInput" type="text" placeholder="Search channels" autocomplete="off" value="' + esc(searchQ) + '">' +
+      '<input id="searchInput" class="f" data-act="input" data-key="searchInput" type="text" aria-label="Search channels" placeholder="Search channels" autocomplete="off" value="' + esc(searchQ) + '">' +
       '<div class="btn f primary" data-act="search" data-key="searchBtn">Search</div></div>' +
       '<div class="grid">' + (res === undefined ? '<div class="empty">Type a channel name and press OK.</div>' : res === null ? skeletons(8, 'sk-card') :
         !res.length ? '<div class="empty">No channels found.</div>' : res.map(function (it, i) { return streamCard('search', i, it); }).join('')) + '</div>';
@@ -967,6 +967,14 @@
       cb(savedChat());
     });
   }
+  // Chat names use each sender's chosen colour; keep it only if it reads clearly on the dark chat
+  // panel (WCAG AA, 4.5:1 against #111517), otherwise use the app green.
+  function readable(hex) {
+    var h = hex.slice(1); if (h.length < 6) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    var lum = function (c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    var L = 0.2126 * lum(parseInt(h.substr(0, 2), 16)) + 0.7152 * lum(parseInt(h.substr(2, 2), 16)) + 0.0722 * lum(parseInt(h.substr(4, 2), 16));
+    return (L + 0.05) / (0.0072 + 0.05) >= 4.5;
+  }
   function chatLine(html, sys) {
     var log = $('chatlog'), d = document.createElement('div');
     d.className = 'msg' + (sys ? ' sys' : ''); d.innerHTML = html; log.appendChild(d);
@@ -987,7 +995,7 @@
         else if (m.event === 'App\\Events\\ChatMessageEvent') {
           var d; try { d = typeof m.data === 'string' ? JSON.parse(m.data) : m.data; } catch (e) { return; }
           var s = d.sender || {}, color = (s.identity && s.identity.color) || '#53fc18';
-          if (!/^#[0-9a-fA-F]{3,8}$/.test(color)) color = '#53fc18';
+          if (!/^#[0-9a-fA-F]{3,8}$/.test(color) || !readable(color)) color = '#53fc18';
           var text = esc(d.content).replace(/\[emote:(\d+):([^\]]*)\]/g, function (x, id, name) {
             return '<img src="https://files.kick.com/emotes/' + id + '/fullsize" alt="' + name + '">';
           });

@@ -1,12 +1,16 @@
 # Kick TV for Samsung TVs (unofficial)
 
-A free, unofficial Kick app for Samsung smart TVs (Tizen). Kick has official apps for Fire TV, Google TV and
-Apple TV, but not yet for Samsung, so this fills the gap until it does.
+A free, unofficial Kick app for Samsung smart TVs (Tizen). At the time of writing (December 2026), Kick has
+official apps for devices such as Fire TV, Google TV and Apple TV, and lists Samsung as "coming soon". This fills
+the gap until then. Once an official Samsung app is out, use that instead.
 
 > **Not affiliated with, endorsed by, or supported by Kick.** "Kick" is a trademark of its owner; this app uses its own
 > original logo and icons.
 > This app reads Kick's public website data (not an official API), so it can stop working if Kick changes things.
-> For personal use, at your own risk.
+> For personal use, at your own risk. Your use of Kick through this app is still subject to
+> [Kick's Terms of Service](https://kick.com/terms-of-service).
+>
+> [Privacy Policy](PRIVACY.md) (the developer collects nothing) · [Terms of Use](TERMS.md)
 
 ![Home screen](media/home.jpg)
 
@@ -99,6 +103,12 @@ the remote.
 
 `vendor/hls.light.min.js` is [hls.js](https://github.com/video-dev/hls.js) 1.6.19 (Apache License 2.0, see
 `vendor/HLSJS-LICENSE`), used only by the Lowest-latency setting.
+
+## Privacy and terms
+
+- [Privacy Policy](PRIVACY.md): no accounts, analytics, ads or tracking; nothing is sent to the developer.
+  It also covers cookies: the app sets none.
+- [Terms of Use](TERMS.md): free, no warranty, not affiliated with Kick.
 
 ## License
 

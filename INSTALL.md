@@ -1,6 +1,7 @@
 # Installing Kick TV on a Samsung TV
 
-Kick TV is an unofficial app, not affiliated with Kick. You need:
+Kick TV is an unofficial app, not affiliated with Kick. By installing it you agree to the [Terms of Use](TERMS.md);
+see also the [Privacy Policy](PRIVACY.md). You need:
 - a Samsung smart TV (Tizen),
 - a Windows PC on the **same Wi-Fi/network** as the TV,
 - a free **Samsung account**,
